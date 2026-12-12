@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YÖldosh — kichik, lekin kerakli joylar bitta xaritada</title>
+<meta name="description" content="Jamoat hojatxonalari, ichimlik suvi, oʻyin maydonchalari va boshqa kichik joylarni toping. Bepul, roʻyxatdan oʻtmasdan, OpenStreetMap asosida.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css" integrity="sha512-QeR2VH+lsBE5LSAe1Q5EnTBbe7XTBubt8dG93Y7gidSgdMCr8nVqKcfKAMyN96SV8KDbZVTDXChatu5G2KQGzg==" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%233C9453'/%3E%3Ctext x='32' y='41' font-size='28' text-anchor='middle' fill='white'%3E🌍%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<div class="logo">
+    <i class="fa-solid fa-comments"></i>
+</div>
+
+<div class="logo">
+    <i class="fa-sharp fa-solid fa-earth-oceania"></i>
+</div>
+
+<style>
+.logo{
+    width:64px;
+    height:64px;
+    background:#3c9453;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+.logo i{
+    color:white;
+    font-size:30px;
+}
+</style>
+<!-- Preloader -->
+<div id="preloader" class="preloader" aria-hidden="true">
+  <div class="logo-wrapper">
+    <div class="logo-center">
+      <i class="fa-sharp fa-solid fa-earth-oceania"></i>
+    </div>
+    <div class="orbit">
+      <span class="rect rect-1"></span>
+      <span class="rect rect-2"></span>
+      <span class="rect rect-3"></span>
+    </div>
+  </div>
+  <div class="preloader-badge">YÖldosh by Zizu</div>
+  
+</div>
+  <script>
+  (() => {
+    const preloader = document.getElementById('preloader');
+    if (!preloader) return;
+
+    const key = 'yoldosh_preloader_seen';
+    try {
+      if (sessionStorage.getItem(key) === '1') {
+        preloader.remove();
+        return;
+      }
+      sessionStorage.setItem(key, '1');
+    } catch {}
+
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        preloader.classList.add('is-done');
+        setTimeout(() => preloader.remove(), 550);
+      }, 2000);
+    });
+  })();
+  </script>
+
+
+<!-- Chap panel -->
+<nav class="sidebar">
+  <div class="head">
+    <h1>  YÖldosh<small><span data-i18n="tagline">Kichik narsalarni toping, istalgan joyda</span><br>https://wayside.cc/</small>  </h1>
+    <button type="button" id="panelBtn" class="panel-btn" data-tooltip="Panel" aria-label="Panelni yopish / ochish" aria-expanded="true">
+      <i class="fa-solid fa-angles-up"></i>
+    </button>
+  </div>
+
+  <form id="sf">
+    <input id="q" data-i18n-ph="search_ph" placeholder="Shahar yoki manzil qidiring…" aria-label="Qidiruv" style=" border: 2px solid #4dff00;">
+  </form>
+
+  <div class="actions">
+    <button id="loc" type="button" data-i18n-title="loc_t"><i class="fa-solid fa-street-view fa-fade" style="color: rgb(234, 9, 9);"></i> <span data-i18n="me">Men</span></button>
+    <button id="share" type="button" data-i18n-title="share_t"><i class="fa-solid fa-link fa-fade" style="color: rgb(234, 9, 9);"></i> <span data-i18n="share">Ulashish</span></button>
+    <button id="add" type="button" data-i18n-title="add_t"><i class="fa-solid fa-plus fa-jello" style="color: rgb(234, 9, 9);"></i> <span data-i18n="add">Joy qoʻshish</span></button>
+  </div>
+
+  <h2 data-i18n="presets">Tayyor toʻplamlar</h2>
+  <div class="chips" id="presets"></div>
+
+  <h2 data-i18n="cats">Kategoriyalar</h2>
+  <div class="chips" id="cats"></div>
+
+  <div id="status" data-i18n="status0" style="border: 2px solid #000000;">Xaritani siljiting — nuqtalar avtomatik yuklanadi.</div>
+
+  <footer id="foot">Xarita maʼlumotlari © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap hissadorlari</a> (ODbL). Nuqtalar OpenStreetMapʼda qanday belgilangan boʻlsa, shunday koʻrsatiladi. Xato yoki yetishmayotgan joy? <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Xaritani tuzating</a>. Reklamasiz, hisobsiz, kuzatuvsiz.</footer>
+</nav>
+
+<div id="map"></div>
+
+<!-- Til tugmasi: o'ng tomonda, +/- tugmalari ostida -->
+<div class="maptools">
+<div class="lang" id="lang">
+  <button type="button" id="langBtn" class="lang-btn" aria-haspopup="true" aria-expanded="false" data-tooltip="Til / Language">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24" width="24" fill="#48752C"><path d="M12,22l-1-3H4q-0.82,0-1.41-0.59T2,17V4Q2,3.17 2.59,2.59T4,2h6l0.88,3H20q0.88,0 1.44,0.56T22,7V20q0,0.82-0.56,1.41T20,22H12ZM7.15,14.6q1.72,0 2.84-1.11q1.11-1.11 1.11-2.89q0-0.2-0.01-0.36T11.03,9.9H7.08v1.55H9.3q-0.2,0.7-0.76,1.09T7.18,12.93q-0.98,0-1.68-0.7q-0.7-0.7-0.7-1.72T5.5,8.77t1.68-0.7q0.45,0 0.85,0.16T8.75,8.73L9.98,7.55Q9.45,7 8.71,6.7T7.15,6.4q-1.67,0-2.86,1.19T3.1,10.5t1.19,2.91T7.15,14.6Zm6.7,0.5l0.55-0.53q-0.35-0.43-0.64-0.82T13.2,12.9l0.65,2.2Zm1.25-1.28q0.7-0.82 1.06-1.57t0.49-1.18H12.68l0.3,1.05h1q0.2,0.38 0.47,0.81t0.65,0.89ZM13,21h7q0.45,0 0.73-0.29Q21,20.43 21,20V7q0-0.45-0.27-0.73T20,6H11.18l1.18,4.05h1.97V9h1.03v1.05H19v1.03H17.73q-0.25,0.95-0.75,1.85T15.8,14.6l2.73,2.67L17.8,18l-2.7-2.7l-0.9,0.93L15,19l-2,2Z"/></svg>
+    <i class=" fa-solid fa-chevron-down lang-arrow"></i>
+  </button>
+  <ul class="lang-menu" id="langMenu" role="menu" hidden>
+    <li role="menuitem" data-lang="ru">Рус</li>
+    <li role="menuitem" data-lang="en">Eng</li>
+    <li role="menuitem" data-lang="uz">O'zb</li>
+    <li role="menuitem" data-lang="tr">Özbekça (Yangi)</li>
+  </ul>
+</div>
+<button type="button" id="aboutBtn" class="about-btn" data-i18n-title="aboutTitle" aria-haspopup="dialog" aria-controls="aboutDialog">
+  <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+  <span class="visually-hidden" data-i18n="aboutTitle">YÖldosh haqida</span>
+</button>
+</div>
+
+<dialog id="aboutDialog" class="about-dialog" aria-labelledby="aboutTitle">
+  <div class="about-content">
+    <div class="about-header">
+      <div>
+        <p class="about-brand">YÖldosh</p>
+        <h2 id="aboutTitle" data-i18n="aboutTitle">YÖldosh haqida</h2>
+      </div>
+      <button type="button" id="aboutClose" class="about-close">
+        <span aria-hidden="true">×</span>
+        <span class="visually-hidden" data-i18n="close">Yopish</span>
+      </button>
+    </div>
+    <p data-i18n="aboutDescription">YÖldosh xaritada kundalik hayot uchun kerakli joylarni topishga yordam beradi.</p>
+    <h3 >Nega YÖldosh?      <small>1.0.versiyada</small></h3>
+    <ul class="about-reasons">
+      <li >Bepul va reklamasiz</li>
+      <li >Hisobsiz va kuzatuvsiz</li>
+      <li >OpenStreetMap asosida</li>
+      <li >Kichik, lekin kerakli joylar bitta xaritada</li>
+    </ul>
+        <h1 style=" font-weight: bold; margin-top: 10px; color: #dc3545;">ESLATMA : saytda kategoriyalardagi  joylar dan bitasini bossa chiqishi past sahifani yangilash kifoya.</h1>
+    <h3 data-i18n="howTitle">Qanday foydalaniladi?</h3>
+    <ol class="about-steps">
+      <li data-i18n="helpSearch">Shahar yoki manzilni qidiruvga yozing va Enter bosing.</li>
+      <li>
+        <span data-i18n="helpCategories">Kategoriya yoki tayyor toʻplamni tanlab, kerakli joylarni xaritada koʻring.</span>
+        <div id="aboutCategories" class="about-category-grid"></div>
+      </li>
+      <li data-i18n="helpLocation">“Men” saqlangan joyga olib boradi; hali joy tanlanmagan boʻlsa, xaritani bosib belgilang.</li>
+      <li data-i18n="helpAdd">“Joy qoʻshish” uchun avval kategoriya tanlang, keyin xaritadagi joyni bosing.</li>
+      <li data-i18n="helpShare">“Ulashish” xaritaning joriy havolasini nusxalaydi.</li>
+    </ol>
+    <p class="about-credit" data-i18n="aboutCredit">Xarita maʼlumotlari OpenStreetMap hissadorlaridan olinadi.</p>
+  </div>
+</dialog>
+
+<!-- Tartib muhim: avval tarjima.js, keyin script.js -->
+<script defer src="tarjima.js"></script>
+<script defer src="script.js"></script>
+<script>
+// Chap panelni silliq yopish / ochish
+(() => {
+  const btn = document.getElementById('panelBtn');
+  const placeTooltip = () => {
+    const rect = btn.getBoundingClientRect();
+    btn.style.setProperty('--tooltip-x', `${rect.right + 8}px`);
+    btn.style.setProperty('--tooltip-y', `${rect.top + rect.height / 2}px`);
+  };
+  btn.addEventListener('mouseenter', placeTooltip);
+  btn.addEventListener('focus', placeTooltip);
+  btn.addEventListener('click', () => {
+    const closed = document.body.classList.toggle('panel-closed');
+    btn.setAttribute('aria-expanded', !closed);
+  });
+
+  const aboutBtn = document.getElementById('aboutBtn');
+  const aboutDialog = document.getElementById('aboutDialog');
+  document.getElementById('aboutClose').addEventListener('click', () => aboutDialog.close());
+  aboutBtn.addEventListener('click', () => aboutDialog.showModal());
+  aboutDialog.addEventListener('click', e => {
+    if (e.target === aboutDialog) aboutDialog.close();
+  });
+})();
+</script>
+</body>
+</html>
