@@ -28,7 +28,7 @@ const I18N = {
   failPart:'Butun Toshkentni yuklab boʻlmadi, faqat koʻrinib turgan hudud koʻrsatilmoqda.', failAll:'Nuqtalar serveriga ulanib boʻlmadi (internet yoki VPN tekshiring).', retry:'Tugmani oʻchirib-yoqib koʻring.',
   noStatic:'Kafe maʼlumoti joylar.js da yoʻq. yuklash.html ni ochib, joylar.js ni yangilang.',
   searching:'Qidirilmoqda…', addrFound:'Manzil topildi.', addrPopup:'Manzil', notFound:'Joy topilmadi.', searchFail:'Qidiruv ishlamadi.',
-  noGeo:'Brauzer joylashuvni qoʻllamaydi.', geoDenied:'Joylashuvga ruxsat berilmadi.', copied:'Havola nusxalandi.', copyPrompt:'Havolani nusxalang:',
+  noGeo:'Brauzer joylashuvni qoʻllamaydi.', noGeoHelp:'Bu brauzer joylashuvni qoʻllamaydi.', geoDenied:'Joylashuvga ruxsat berilmadi.', geoDeniedHelp:'Brauzer sozlamalarida sayt uchun joylashuv ruxsatini yoqing.', locationRequestHelp:'Soʻrov chiqqanda brauzerda joylashuvga ruxsat bering.', locationUnavailable:'Telefon joylashuvi aniqlanmadi.', locationUnavailableHelp:'Ekran tepasidan GPS/joylashuvni yoqing, soʻng “Men”ni qayta bosing.', locationTimeout:'Joylashuvni aniqlash vaqti tugadi.', locationTimeoutHelp:'GPS signalini tekshiring va qayta urinib koʻring.', gpsStopped:'Joylashuv kuzatuvi oʻchirildi.', copied:'Havola nusxalandi.', copyPrompt:'Havolani nusxalang:',
   mine:'mening joyim', del:'Oʻchirish', addrLoading:'Manzil aniqlanmoqda…', addrNone:'Manzil topilmadi', fee:'Toʻlov', yes:'bor', no:'yoʻq', wc:'Mos', wcNo:'Mos emas', route:'Yoʻnalish →',
   pickCat:'Avval kategoriyani tanlang.', clickAdd:'Xaritada joyni bosing — "{0}" qoʻshiladi.', nameQ:'{0} nomi (ixtiyoriy):', added:'Joy qoʻshildi.' },
 
@@ -44,7 +44,7 @@ const I18N = {
   failPart:'Не удалось загрузить весь Ташкент, показана только видимая область.', failAll:'Не удалось подключиться к серверу точек (проверьте интернет или VPN).', retry:'Попробуйте выключить и включить кнопку.',
   noStatic:'Данных о кафе нет в joylar.js. Откройте yuklash.html и обновите joylar.js.',
   searching:'Поиск…', addrFound:'Адрес найден.', addrPopup:'Адрес', notFound:'Место не найдено.', searchFail:'Поиск не сработал.',
-  noGeo:'Браузер не поддерживает геолокацию.', geoDenied:'Доступ к местоположению не разрешён.', copied:'Ссылка скопирована.', copyPrompt:'Скопируйте ссылку:',
+  noGeo:'Браузер не поддерживает геолокацию.', noGeoHelp:'Этот браузер не поддерживает геолокацию.', geoDenied:'Доступ к местоположению не разрешён.', geoDeniedHelp:'Разрешите сайту доступ к геолокации в настройках браузера.', locationRequestHelp:'Разрешите доступ к местоположению в запросе браузера.', locationUnavailable:'Не удалось определить местоположение телефона.', locationUnavailableHelp:'Включите геолокацию в быстрых настройках телефона и снова нажмите «Я».', locationTimeout:'Не удалось определить местоположение вовремя.', locationTimeoutHelp:'Проверьте сигнал GPS и попробуйте снова.', gpsStopped:'Отслеживание местоположения отключено.', copied:'Ссылка скопирована.', copyPrompt:'Скопируйте ссылку:',
   mine:'моё место', del:'Удалить', addrLoading:'Определяется адрес…', addrNone:'Адрес не найден', fee:'Плата', yes:'есть', no:'нет', wc:'Доступно', wcNo:'Недоступно', route:'Маршрут →',
   pickCat:'Сначала выберите категорию.', clickAdd:'Нажмите на карте — добавится «{0}».', nameQ:'Название ({0}), необязательно:', added:'Место добавлено.' },
 
@@ -60,7 +60,7 @@ const I18N = {
   failPart:'Could not load all of Tashkent, showing the visible area only.', failAll:'Could not reach the points server (check internet or VPN).', retry:'Try toggling the button off and on.',
   noStatic:'No café data in joylar.js. Open yuklash.html and regenerate joylar.js.',
   searching:'Searching…', addrFound:'Address found.', addrPopup:'Address', notFound:'Place not found.', searchFail:'Search failed.',
-  noGeo:'Your browser does not support geolocation.', geoDenied:'Location permission denied.', copied:'Link copied.', copyPrompt:'Copy the link:',
+  noGeo:'Your browser does not support geolocation.', noGeoHelp:'This browser does not support geolocation.', geoDenied:'Location permission denied.', geoDeniedHelp:'Allow location access for this site in your browser settings.', locationRequestHelp:'Allow location access when your browser asks.', locationUnavailable:'Phone location is unavailable.', locationUnavailableHelp:'Turn on Location/GPS from your phone’s quick settings, then press “Me” again.', locationTimeout:'Location could not be found in time.', locationTimeoutHelp:'Check the GPS signal and try again.', gpsStopped:'Location tracking stopped.', copied:'Link copied.', copyPrompt:'Copy the link:',
   mine:'my place', del:'Delete', addrLoading:'Finding address…', addrNone:'Address not found', fee:'Fee', yes:'yes', no:'no', wc:'Accessible', wcNo:'Not accessible', route:'Directions →',
   pickCat:'Select a category first.', clickAdd:'Click on the map — "{0}" will be added.', nameQ:'{0} name (optional):', added:'Place added.' }
 };

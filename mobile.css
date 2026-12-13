@@ -63,9 +63,7 @@
     gap: 0;
     padding: 6px;
   }
-  .maptools .lang-arrow {
-    line-height: 1;
-  }
+  .maptools .lang-arrow { display: none; }
   .sidebar .panel-btn i,
   .maptools .lang-arrow,
   .maptools .about-btn i {
@@ -192,11 +190,17 @@
   opacity: 0;
   transition: transform 0.32s ease, opacity 0.25s ease;
   pointer-events: none;
+  touch-action: pan-y;
 }
 .location-banner.visible {
   transform: translate(-50%, 0);
   opacity: 1;
   pointer-events: auto;
+}
+.location-banner.swiped-left {
+  transform: translate(calc(-50% - 100vw), 0);
+  opacity: 0;
+  pointer-events: none;
 }
 .location-banner i {
   width: 34px;

@@ -39,7 +39,7 @@ let lastCat = 'water';
 function readHash(){
   const p = location.hash.slice(1).split('/');
   if(p.length>=3 && !isNaN(p[0])){
-    if(p[3]){const s=p[3].split(',').filter(k=>CATS[k]); if(s.length) active=new Set(s);}
+    if(p.length>=4) active=new Set(p[3].split(',').filter(k=>CATS[k]));
     return [+p[0],+p[1],+p[2]];
   }
   return [41.3111,69.2797,14]; // Toshkent
@@ -101,7 +101,14 @@ function renderChips(){
   if(aboutCategories) aboutCategories.innerHTML = Object.entries(CATS).map(([k,c])=>
     `<span class="about-category"><span class="about-category-icon" aria-hidden="true">${SVG[k]||c[0]}</span><span class="about-category-label">${catName(k)}</span></span>`).join('');
 }
-$('presets').onclick = e=>{const n=e.target.dataset.p; if(!n) return; active=new Set(PRESETS[n]); lastCat=PRESETS[n][0]; changed();};
+$('presets').onclick = e=>{
+  const n=e.target.closest('button')?.dataset.p;
+  if(!n) return;
+  const selected=PRESETS[n].length===active.size && PRESETS[n].every(k=>active.has(k));
+  active=selected ? new Set() : new Set(PRESETS[n]);
+  lastCat=PRESETS[n][0];
+  changed();
+};
 $('cats').onclick = e=>{const k=e.target.closest('button')?.dataset.c; if(!k) return;
   if(active.has(k)){            // oʻchirish: belgilar darhol yoʻqoladi, serverga soʻrov kerak emas
     active.delete(k); renderChips(); syncHash(); syncLayers(); renderMine();
@@ -113,7 +120,9 @@ $('cats').onclick = e=>{const k=e.target.closest('button')?.dataset.c; if(!k) re
 function changed(){
   renderChips(); syncHash();
   syncLayers(); renderMine();
-  failed.clear(); ensure();   // yetishmayotgan kategoriyalar Toshkent boʻyicha yuklanadi
+  failed.clear();
+  if(active.size) ensure();
+  else $('status').textContent=T('pickOne');
 }
 
 function syncHash(){
@@ -338,14 +347,35 @@ let gpsMarker = null;
 let gpsAccuracy = null;
 let gpsWatchId = null;
 let locationBannerTimer = null;
+let gpsHasInitialFix = false;
 
-function showLocationBanner(type,title,detail,timeout=4000){
+function showLocationBanner(type,title,detail,timeout=12000){
   let banner=document.querySelector('.location-banner');
   if(!banner){
     banner=document.createElement('div');
     banner.className='location-banner';
     banner.setAttribute('role','status');
     banner.setAttribute('aria-live','polite');
+    let touchStart=null;
+    banner.addEventListener('touchstart',event=>{
+      const touch=event.changedTouches[0];
+      if(touch) touchStart={x:touch.clientX,y:touch.clientY};
+    },{passive:true});
+    banner.addEventListener('touchend',event=>{
+      if(!touchStart) return;
+      const touch=event.changedTouches[0];
+      if(touch){
+        const deltaX=touch.clientX-touchStart.x;
+        const deltaY=touch.clientY-touchStart.y;
+        if(deltaX < -60 && Math.abs(deltaX)>Math.abs(deltaY)){
+          clearTimeout(locationBannerTimer);
+          banner.classList.add('swiped-left');
+          banner.classList.remove('visible');
+        }
+      }
+      touchStart=null;
+    },{passive:true});
+    banner.addEventListener('touchcancel',()=>{touchStart=null;},{passive:true});
     document.body.appendChild(banner);
   }
   banner.className=`location-banner visible ${type||''}`;
@@ -389,20 +419,44 @@ function showGpsLocation(position){
   map.panTo(latLng,{animate:true,duration:0.35});
   $('status').textContent=T('addrFound');
   $('loc').classList.add('on');
-  showLocationBanner('success',T('addrFound'),'Joriy joylashuvingiz xaritada aniqlandi.');
+  if(!gpsHasInitialFix){
+    gpsHasInitialFix=true;
+    showLocationBanner('success',T('addrFound'),'Joriy joylashuvingiz xaritada aniqlandi.');
+  }
+}
+
+function stopGpsLocation(){
+  if(gpsWatchId===null) return;
+  navigator.geolocation.clearWatch(gpsWatchId);
+  gpsWatchId=null;
+  gpsHasInitialFix=false;
+  if(gpsMarker){
+    map.removeLayer(gpsMarker);
+    gpsMarker=null;
+  }
+  if(gpsAccuracy){
+    map.removeLayer(gpsAccuracy);
+    gpsAccuracy=null;
+  }
+  $('loc').classList.remove('on');
+  $('status').textContent=T('gpsStopped');
+  clearTimeout(locationBannerTimer);
+  const banner=document.querySelector('.location-banner');
+  if(banner) banner.classList.remove('visible','swiped-left');
 }
 
 function requestGpsLocation(){
   if(!navigator.geolocation){
     $('status').textContent=T('noGeo');
-    showLocationBanner('error',T('noGeo'),'Brauzeringiz geolokatsiyani qo‘llamaydi.',5000);
+    showLocationBanner('error',T('noGeo'),T('noGeoHelp'));
     return;
   }
   if(addMode) setAddMode(false);
   if(locPickMode) setLocPickMode(false);
   setLocPickMode(false);
+  gpsHasInitialFix=false;
   $('status').textContent=T('loading','Joylashuv');
-  showLocationBanner('',T('loading','Joylashuv'),'Geolokatsiya ruxsati tekshirilmoqda…',8000);
+  showLocationBanner('',T('loading','Joylashuv'),T('locationRequestHelp'));
   if(gpsWatchId!==null){
     navigator.geolocation.clearWatch(gpsWatchId);
   }
@@ -411,10 +465,21 @@ function requestGpsLocation(){
       navigator.geolocation.clearWatch(gpsWatchId);
       gpsWatchId=null;
     }
+    gpsHasInitialFix=false;
     $('loc').classList.remove('on');
-    const message=error.code===error.PERMISSION_DENIED ? T('geoDenied') : T('noGeo');
+    const denied=error.code===error.PERMISSION_DENIED;
+    const unavailable=error.code===error.POSITION_UNAVAILABLE;
+    const timedOut=error.code===error.TIMEOUT;
+    const message=denied ? T('geoDenied')
+      : unavailable ? T('locationUnavailable')
+      : timedOut ? T('locationTimeout')
+      : T('noGeo');
+    const detail=denied ? T('geoDeniedHelp')
+      : unavailable ? T('locationUnavailableHelp')
+      : timedOut ? T('locationTimeoutHelp')
+      : T('noGeoHelp');
     $('status').textContent=message;
-    showLocationBanner('error',message,error.code===error.PERMISSION_DENIED?'Brauzer sozlamalarida joylashuv ruxsatini yoqing.':'GPS yoki tarmoq holatini tekshiring.',6000);
+    showLocationBanner('error',message,detail);
   },{
     enableHighAccuracy:true,
     timeout:15000,
@@ -423,6 +488,10 @@ function requestGpsLocation(){
 }
 
 $('loc').onclick = ()=>{
+  if(gpsWatchId!==null){
+    stopGpsLocation();
+    return;
+  }
   requestGpsLocation();
 };
 $('share').onclick = async ()=>{
@@ -536,7 +605,10 @@ map.on('popupopen',async e=>{
 map.on('popupopen',e=>e.popup._source?._icon?.querySelector('.mpin')?.classList.add('sel'));
 map.on('popupclose',e=>e.popup._source?._icon?.querySelector('.mpin')?.classList.remove('sel'));
 
-renderChips(); syncLayers(); renderMine(); ensure(); loadBuildings();
+renderChips(); syncLayers(); renderMine();
+if(active.size) ensure();
+else $('status').textContent=T('pickOne');
+loadBuildings();
 
 window.addEventListener('resize',()=>{
   clearTimeout(timer);
