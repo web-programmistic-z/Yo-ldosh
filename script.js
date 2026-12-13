@@ -11,7 +11,6 @@ const CATS = {
   pharmacy:['💊','Dorixona','amenity','pharmacy'],
   charging:['🔌','Zaryad stansiyasi','amenity','charging_station'],
   parking:['🅿️','Toʻxtash joyi','amenity','parking'],
-  atm:['🏧','Bankomat','amenity','atm'],
   post:['📮','Pochta qutisi','amenity','post_box'],
   recycling:['♻️','Qayta ishlash','amenity','recycling'],
   viewpoint:['🔭','Manzara nuqtasi','tourism','viewpoint'],
@@ -30,7 +29,7 @@ const PRESETS = {
   'Yoʻl safari':['fuel','charging','toilets','parking'],
   'Tashqarida':['viewpoint','picnic','water','gym'],
   'Ibodat':['mosque','water','toilets'],
-  'Yumushlar':['bank','atm','post','recycling','pharmacy']
+  'Yumushlar':['bank','post','recycling','pharmacy']
 };
 const $ = id => document.getElementById(id);
 let active = new Set(['water','charging','fuel','toilets','playground']);
@@ -46,7 +45,7 @@ function readHash(){
   return [41.3111,69.2797,14]; // Toshkent
 }
 const [lat0,lng0,z0] = readHash();
-const map = L.map('map',{zoomControl:true}).setView([lat0,lng0],z0);
+const map = L.map('map',{zoomControl:false}).setView([lat0,lng0],z0);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
 const clusterOpts = {
   maxClusterRadius:45, disableClusteringAtZoom:16, showCoverageOnHover:false, spiderfyOnMaxZoom:true,
@@ -78,7 +77,6 @@ const SVG = {
   fuel:ico('#f5a800',pump('#f5a800',false)),
   charging:ico('#2e9e4f',pump('#2e9e4f',true)),
   parking:ico('#1e6fd0','<rect x="4" y="4" width="16" height="16" rx="3"/><path fill="#fff" fill-rule="evenodd" d="M10 7h3.2a2.7 2.7 0 0 1 0 5.4h-1.6V17H10zm1.6 1.5v2.4h1.5a1.2 1.2 0 0 0 0-2.4z"/>'),
-  atm:ico('#00897b','<path fill-rule="evenodd" d="M3 6h18v12H3zM3 9h18v2.5H3z"/>'),
   post:ico('#d32f2f','<path d="M3 5h18v14H3z"/><path d="M3.5 6l8.5 7 8.5-7" fill="none" stroke="#fff" stroke-width="1.8"/>'),
   recycling:ico('#2e9e4f','<path d="M12 4a8 8 0 1 0 8 8h-2.2A5.8 5.8 0 1 1 12 6.2V9l4-4-4-4z"/>'),
   viewpoint:ico('#7b1fa2','<path fill-rule="evenodd" d="M12 5C6.5 5 2.7 9 1.5 12c1.2 3 5 7 10.5 7s9.3-4 10.5-7C21.3 9 17.5 5 12 5zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8z"/><circle cx="12" cy="12" r="2"/>'),
@@ -152,7 +150,7 @@ const TTL = 7*24*3600*1000;  // brauzerda 7 kun saqlanadi (sayt tez ochilishi uc
 const readCache = k=>{ try{ const o=JSON.parse(localStorage.getItem('yoldosh_c2_'+k)); return o && Date.now()-o.t<TTL ? o.d : null; }catch{ return null; } };
 const writeCache = (k,d)=>{ try{ localStorage.setItem('yoldosh_c2_'+k,JSON.stringify({t:Date.now(),d})); }catch{} };
 
-const PINCOL = {toilets:'#1e7fe0',water:'#0288d1',playground:'#2e7d32',fuel:'#f5a800',charging:'#2e9e4f',parking:'#1e6fd0',atm:'#00897b',post:'#d32f2f',recycling:'#2e9e4f',viewpoint:'#7b1fa2',picnic:'#8d6e63',mosque:'#00796b',bin:'#546e7a',cafe:'#6d4c41',shelter:'#795548',bench:'#8d6e63',gym:'#ef6c00',bank:'#1565c0',pharmacy:'#d32f2f'};
+const PINCOL = {toilets:'#1e7fe0',water:'#0288d1',playground:'#2e7d32',fuel:'#f5a800',charging:'#2e9e4f',parking:'#1e6fd0',post:'#d32f2f',recycling:'#2e9e4f',viewpoint:'#7b1fa2',picnic:'#8d6e63',mosque:'#00796b',bin:'#546e7a',cafe:'#6d4c41',shelter:'#795548',bench:'#8d6e63',gym:'#ef6c00',bank:'#1565c0',pharmacy:'#d32f2f'};
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
 .mpin{position:relative;width:40px;height:52px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));transform-origin:50% 100%;transition:transform .12s}
 .mpin .bg{display:block}
@@ -336,14 +334,96 @@ function saveMarkedLocation(point){
   catch(e){ console.warn('Joyni saqlab boʻlmadi.',e); return false; }
 }
 showMarkedLocation();
-$('loc').onclick = ()=>{
-  if(markedLocation){
-    map.setView([markedLocation.lat,markedLocation.lng],16);
-    if(locMarker) locMarker.openPopup();
+let gpsMarker = null;
+let gpsAccuracy = null;
+let gpsWatchId = null;
+let locationBannerTimer = null;
+
+function showLocationBanner(type,title,detail,timeout=4000){
+  let banner=document.querySelector('.location-banner');
+  if(!banner){
+    banner=document.createElement('div');
+    banner.className='location-banner';
+    banner.setAttribute('role','status');
+    banner.setAttribute('aria-live','polite');
+    document.body.appendChild(banner);
+  }
+  banner.className=`location-banner visible ${type||''}`;
+  banner.innerHTML=`<i class="fa-solid ${type==='error'?'fa-location-crosshairs':type==='success'?'fa-location-dot':'fa-satellite-dish'}" aria-hidden="true"></i><div><strong>${esc(title)}</strong><span>${esc(detail)}</span></div>`;
+  clearTimeout(locationBannerTimer);
+  locationBannerTimer=setTimeout(()=>{
+    banner.classList.remove('visible');
+  },timeout);
+}
+
+function showGpsLocation(position){
+  const point = {lat:position.coords.latitude,lng:position.coords.longitude};
+  const latLng=[point.lat,point.lng];
+  if(gpsAccuracy){
+    gpsAccuracy.setLatLng(latLng).setRadius(position.coords.accuracy || 25);
+  }else{
+    gpsAccuracy=L.circle(latLng,{
+      radius:position.coords.accuracy||25,
+      color:'#2878ff',
+      weight:1,
+      fillColor:'#2878ff',
+      fillOpacity:0.12
+    }).addTo(map);
+  }
+
+  if(gpsMarker){
+    gpsMarker.setLatLng(latLng);
+  }else{
+    gpsMarker=L.marker(latLng,{
+      zIndexOffset:1200,
+      icon:L.divIcon({
+        className:'',
+        html:'<div class="gps-pulse"></div><div class="gps-dot"></div>',
+        iconSize:[58,58],
+        iconAnchor:[29,29],
+        popupAnchor:[0,-25]
+      })
+    }).bindPopup(`<b>📍 ${esc(T('mine'))}</b><br>${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${point.lat},${point.lng}">${esc(T('route'))}</a>`).addTo(map);
+  }
+
+  map.panTo(latLng,{animate:true,duration:0.35});
+  $('status').textContent=T('addrFound');
+  $('loc').classList.add('on');
+  showLocationBanner('success',T('addrFound'),'Joriy joylashuvingiz xaritada aniqlandi.');
+}
+
+function requestGpsLocation(){
+  if(!navigator.geolocation){
+    $('status').textContent=T('noGeo');
+    showLocationBanner('error',T('noGeo'),'Brauzeringiz geolokatsiyani qo‘llamaydi.',5000);
     return;
   }
   if(addMode) setAddMode(false);
-  setLocPickMode(!locPickMode,locPickMode?'cancelPoint':'pickPoint');
+  if(locPickMode) setLocPickMode(false);
+  setLocPickMode(false);
+  $('status').textContent=T('loading','Joylashuv');
+  showLocationBanner('',T('loading','Joylashuv'),'Geolokatsiya ruxsati tekshirilmoqda…',8000);
+  if(gpsWatchId!==null){
+    navigator.geolocation.clearWatch(gpsWatchId);
+  }
+  gpsWatchId=navigator.geolocation.watchPosition(showGpsLocation,error=>{
+    if(gpsWatchId!==null){
+      navigator.geolocation.clearWatch(gpsWatchId);
+      gpsWatchId=null;
+    }
+    $('loc').classList.remove('on');
+    const message=error.code===error.PERMISSION_DENIED ? T('geoDenied') : T('noGeo');
+    $('status').textContent=message;
+    showLocationBanner('error',message,error.code===error.PERMISSION_DENIED?'Brauzer sozlamalarida joylashuv ruxsatini yoqing.':'GPS yoki tarmoq holatini tekshiring.',6000);
+  },{
+    enableHighAccuracy:true,
+    timeout:15000,
+    maximumAge:30000
+  });
+}
+
+$('loc').onclick = ()=>{
+  requestGpsLocation();
 };
 $('share').onclick = async ()=>{
   syncHash();
@@ -353,8 +433,8 @@ $('share').onclick = async ()=>{
 
 // ===== Oʻz joylarimni qoʻshish (brauzerda saqlanadi) =====
 // Joyni kodga qoʻlda yozish uchun shu roʻyxatga qator qoʻshing (// belgisini olib tashlang va lat/lng ni oʻzgartiring).
-// key: kategoriya kaliti (toilets, water, playground, fuel, charging, parking, atm, post,
-//      recycling, viewpoint, picnic, mosque, bin, camp, shelter, bench, gym, bank, pharmacy)
+// key: kategoriya kaliti (toilets, water, playground, fuel, charging, parking, post,
+// recycling, viewpoint, picnic, mosque, bin, camp, shelter, bench, gym, bank, pharmacy)
 // Koordinata: Google Maps'da joyni oʻng tugma bilan bosing, tepada "41.31…, 69.27…" chiqadi (birinchisi lat, ikkinchisi lng).
 const MENING_JOYLARIM = [
   // {key:'water',    name:'Ichimlik suvi (nomi)',     lat:41.0000, lng:69.0000},
@@ -457,4 +537,11 @@ map.on('popupopen',e=>e.popup._source?._icon?.querySelector('.mpin')?.classList.
 map.on('popupclose',e=>e.popup._source?._icon?.querySelector('.mpin')?.classList.remove('sel'));
 
 renderChips(); syncLayers(); renderMine(); ensure(); loadBuildings();
+
+window.addEventListener('resize',()=>{
+  clearTimeout(timer);
+  timer=setTimeout(()=>{
+    map.invalidateSize({pan:false});
+  },120);
+});
 

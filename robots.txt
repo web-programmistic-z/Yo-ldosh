@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://yoldosh-uz.vercel.app/sitemap.xml
