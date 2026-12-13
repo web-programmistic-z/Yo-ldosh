@@ -349,7 +349,7 @@ let gpsWatchId = null;
 let locationBannerTimer = null;
 let gpsHasInitialFix = false;
 
-function showLocationBanner(type,title,detail,timeout=12000){
+function showLocationBanner(type,title,detail,timeout=3000){
   let banner=document.querySelector('.location-banner');
   if(!banner){
     banner=document.createElement('div');
@@ -416,11 +416,11 @@ function showGpsLocation(position){
     }).bindPopup(`<b>📍 ${esc(T('mine'))}</b><br>${point.lat.toFixed(5)}, ${point.lng.toFixed(5)}<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${point.lat},${point.lng}">${esc(T('route'))}</a>`).addTo(map);
   }
 
-  map.panTo(latLng,{animate:true,duration:0.35});
   $('status').textContent=T('addrFound');
   $('loc').classList.add('on');
   if(!gpsHasInitialFix){
     gpsHasInitialFix=true;
+    map.panTo(latLng,{animate:true,duration:0.35});
     showLocationBanner('success',T('addrFound'),'Joriy joylashuvingiz xaritada aniqlandi.');
   }
 }
