@@ -9,8 +9,46 @@
   let profile=readProfile();
   let dialog=null;
   let selectedPhoto=null;
+  let selectedAvatar=null;
   let photoProcessing=false;
   let photoProcessId=0;
+
+  const avatarColors=[
+    ['#D7F7E8','#2F7D5B','#8ED8B8'],
+    ['#FFE7C7','#A05A24','#F5B46B'],
+    ['#E7E2FF','#5A4A9D','#A99BDF'],
+    ['#FFDCE3','#A54863','#F59AAE'],
+    ['#D8EBFF','#3A6795','#94BDE5'],
+    ['#FFF0BA','#92720E','#E7C95C'],
+    ['#DDF4F3','#2D7775','#82C8C5'],
+    ['#E9DFC8','#74613D','#C2AD7C']
+  ];
+
+  function avatarDataUrl(index){
+    const safeIndex=((index%avatarColors.length)+avatarColors.length)%avatarColors.length;
+    const [background,face,hair]=avatarColors[safeIndex];
+    const svg=[
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">',
+      '<circle cx="48" cy="48" r="48" fill="'+background+'"/>',
+      '<circle cx="48" cy="42" r="22" fill="'+face+'"/>',
+      '<path d="M26 40c1-21 12-30 23-30 15 0 24 10 24 26-8-7-15-11-24-11-9 0-16 4-23 15z" fill="'+hair+'"/>',
+      '<circle cx="40" cy="44" r="2" fill="#fff"/>',
+      '<circle cx="56" cy="44" r="2" fill="#fff"/>',
+      '<path d="M39 54c5 5 13 5 18 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+      '<path d="M18 96c3-21 15-31 30-31s27 10 30 31z" fill="'+hair+'"/>',
+      '</svg>'
+    ].join('');
+    return 'data:image/svg+xml;charset=UTF-8,'+encodeURIComponent(svg);
+  }
+
+  function avatarIndexFromPhoto(photo){
+    if(typeof photo==='string'){
+      for(let i=0;i<avatarColors.length;i++){
+        if(photo===avatarDataUrl(i)) return i;
+      }
+    }
+    return -1;
+  }
 
   function readProfile(){
     try{
@@ -69,6 +107,10 @@
       +'<div class="profile-preview" aria-hidden="true"><i class="fa-solid fa-user"></i></div>'
       +'<input class="profile-photo-input" id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp">'
       +'<label class="profile-photo-label" for="profilePhoto">'+t('profilePhoto')+'</label>'
+      +'<div class="profile-avatar-section">'
+      +'<div class="profile-avatar-title">'+t('profileAvatar')+'</div>'
+      +'<div class="profile-avatar-grid" role="radiogroup" aria-label="'+t('profileAvatar')+'"></div>'
+      +'</div>'
       +'<label for="profileName">'+t('firstName')+'</label>'
       +'<input id="profileName" name="name" type="text" autocomplete="given-name" maxlength="50" required>'
       +'<label for="profileSurname">'+t('lastName')+'</label>'
@@ -84,13 +126,35 @@
     dialog.querySelector('.profile-exit').addEventListener('click',clearProfile);
     dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
     dialog.querySelector('#profilePhoto').addEventListener('change',previewPhoto);
+    renderAvatarGrid();
     form.addEventListener('submit',saveProfile);
     return dialog;
+  }
+
+  function renderAvatarGrid(){
+    if(!dialog) return;
+    const grid=dialog.querySelector('.profile-avatar-grid');
+    grid.replaceChildren();
+    avatarColors.forEach((_,index)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='profile-avatar-option';
+      button.setAttribute('role','radio');
+      button.setAttribute('aria-label',t('profileAvatar')+' '+(index+1));
+      button.dataset.avatarIndex=String(index);
+      const image=document.createElement('img');
+      image.src=avatarDataUrl(index);
+      image.alt='';
+      button.appendChild(image);
+      button.addEventListener('click',()=>selectAvatar(index));
+      grid.appendChild(button);
+    });
   }
 
   function openDialog(){
     if(!dialog) createDialog();
     selectedPhoto=null;
+    selectedAvatar=avatarIndexFromPhoto(profile?.photo);
     photoProcessing=false;
     photoProcessId++;
     dialog.querySelector('#profileName').value=profile?.name||'';
@@ -99,6 +163,7 @@
     dialog.querySelector('.profile-error').textContent='';
     dialog.querySelector('.profile-exit').hidden=!profile;
     showPreview(profile?.photo||'');
+    updateAvatarSelection();
     dialog.showModal();
     dialog.querySelector('#profileName').focus();
   }
@@ -121,6 +186,8 @@
   function previewPhoto(event){
     const file=event.target.files && event.target.files[0];
     if(!file) return;
+    selectedAvatar=null;
+    updateAvatarSelection();
     const error=dialog.querySelector('.profile-error');
     if(!['image/jpeg','image/png','image/webp'].includes(file.type)){
       selectedPhoto=null;
@@ -128,6 +195,7 @@
       error.textContent=t('profilePhotoType');
       return;
     }
+
     if(file.size>5*1024*1024){
       selectedPhoto=null;
       event.target.value='';
@@ -148,6 +216,26 @@
       error.textContent=photoError.message;
     }).finally(()=>{
       if(processId===photoProcessId) photoProcessing=false;
+    });
+  }
+
+  function selectAvatar(index){
+    selectedAvatar=index;
+    selectedPhoto=null;
+    photoProcessing=false;
+    photoProcessId++;
+    dialog.querySelector('#profilePhoto').value='';
+    dialog.querySelector('.profile-error').textContent='';
+    showPreview(avatarDataUrl(index));
+    updateAvatarSelection();
+  }
+
+  function updateAvatarSelection(){
+    if(!dialog) return;
+    dialog.querySelectorAll('.profile-avatar-option').forEach((button)=>{
+      const selected=Number(button.dataset.avatarIndex)===selectedAvatar;
+      button.classList.toggle('selected',selected);
+      button.setAttribute('aria-checked',selected?'true':'false');
     });
   }
 
@@ -199,7 +287,9 @@
     saveButton.disabled=true;
     saveButton.textContent=t('profileSaving');
     try{
-      const photo=selectedPhoto||profile?.photo||'';
+      const photo=selectedAvatar!==null && selectedAvatar>=0
+        ? avatarDataUrl(selectedAvatar)
+        : selectedPhoto||profile?.photo||'';
       const nextProfile={name,surname,photo};
       localStorage.setItem(STORAGE_KEY,JSON.stringify(nextProfile));
       profile=nextProfile;
