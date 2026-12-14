@@ -39,7 +39,6 @@ let lastCat = 'water';
 function readHash(){
   const p = location.hash.slice(1).split('/');
   if(p.length>=3 && !isNaN(p[0])){
-    if(p.length>=4) active=new Set(p[3].split(',').filter(k=>CATS[k]));
     return [+p[0],+p[1],+p[2]];
   }
   return [41.3111,69.2797,14]; // Toshkent
@@ -606,6 +605,7 @@ map.on('popupopen',e=>e.popup._source?._icon?.querySelector('.mpin')?.classList.
 map.on('popupclose',e=>e.popup._source?._icon?.querySelector('.mpin')?.classList.remove('sel'));
 
 renderChips(); syncLayers(); renderMine();
+syncHash();
 if(active.size) ensure();
 else $('status').textContent=T('pickOne');
 loadBuildings();
