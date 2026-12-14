@@ -20,6 +20,7 @@ const CATS = {
   shelter:['🛖','Panohgoh','amenity','shelter'],
   bench:['🪑','Skameyka','amenity','bench'],
   bank:['🏦','Bank','amenity','bank'],
+  notary:['⚖️','Notarius','office','notary'],
   gym:['🏋️','Ochiq sport maydoni','leisure','fitness_station']
 };
 const PRESETS = {
@@ -29,16 +30,28 @@ const PRESETS = {
   'Yoʻl safari':['fuel','charging','toilets','parking'],
   'Tashqarida':['viewpoint','picnic','water','gym'],
   'Ibodat':['mosque','water','toilets'],
-  'Yumushlar':['bank','post','recycling','pharmacy']
+  'Yumushlar':['bank','post','recycling','pharmacy','notary']
 };
 const $ = id => document.getElementById(id);
+const ACTIVE_KEY='yoldosh_active_categories';
 let active = new Set(['water','charging','fuel','toilets','playground']);
+try{
+  const saved=JSON.parse(localStorage.getItem(ACTIVE_KEY)||'null');
+  if(Array.isArray(saved)){
+    const valid=saved.filter(k=>CATS[k]);
+    if(valid.length) active=new Set(valid);
+  }
+}catch{}
 let lastCat = 'water';
 
 // URL hash: #lat/lng/zoom/kat1,kat2
 function readHash(){
   const p = location.hash.slice(1).split('/');
   if(p.length>=3 && !isNaN(p[0])){
+    if(p.length>=4){
+      const hashCategories=p[3].split(',').filter(k=>CATS[k]);
+      if(hashCategories.length) active=new Set(hashCategories);
+    }
     return [+p[0],+p[1],+p[2]];
   }
   return [41.3111,69.2797,14]; // Toshkent
@@ -54,7 +67,7 @@ const clusterOpts = {
 const layers = {};
 // Guruh (klaster) belgisi ham kategoriya rangida: sariq = yoqilgʻi, yashil = zaryad, koʻk = suv va hokazo
 for(const k of Object.keys(CATS)) layers[k] = L.markerClusterGroup ? L.markerClusterGroup(Object.assign({},clusterOpts,{
-  maxClusterRadius:35, disableClusteringAtZoom:14,
+  maxClusterRadius:35, disableClusteringAtZoom:18,
   iconCreateFunction:c=>L.divIcon({className:'',iconSize:[38,38],
     html:`<div class="cl" style="background:${PINCOL[k]||'#3b8fe0'};border:3px solid #fff;color:#fff;width:38px;height:38px;box-shadow:0 1px 4px rgba(0,0,0,.4)">${c.getChildCount()}</div>`})
 })) : L.layerGroup();
@@ -87,7 +100,8 @@ const SVG = {
   bench:ico('#8d6e63','<path d="M3 10h18v3H3zM4 14h2v5H4zM18 14h2v5h-2zM5 6h14v3H5z"/>'),
   gym:ico('#ef6c00','<path d="M2 10h2V8h2v8H4v-2H2zM22 10h-2V8h-2v8h2v-2h2zM7 11h10v2H7z"/>'),
   bank:ico('#1565c0','<path d="M12 2L2 7v2h20V7zM4 10h3v7H4zM10.5 10h3v7h-3zM17 10h3v7h-3zM2 19h20v3H2z"/>'),
-  pharmacy:ico('#d32f2f','<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>')
+  pharmacy:ico('#d32f2f','<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>'),
+  notary:ico('#5b4b8a','<rect x="5" y="2" width="15" height="20" rx="2" fill="#fff" stroke="#5b4b8a" stroke-width="1.2"/><rect x="2" y="5" width="5" height="17" rx="2" fill="#eef2f4" stroke="#5b4b8a" stroke-width="1.2"/><path d="M8 7h9M8 10h9M8 13h9M8 16h9" fill="none" stroke="#5b4b8a" stroke-width="1.4" stroke-linecap="round"/><circle cx="17" cy="17" r="4" fill="#e63d74"/><circle cx="17" cy="17" r="2.4" fill="none" stroke="#ffd5e2" stroke-width=".8"/><path d="M15.7 17l1 1 1.7-2" fill="none" stroke="#fff" stroke-width=".9" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 20l6-5" fill="none" stroke="#bd4d37" stroke-width="4" stroke-linecap="round"/><circle cx="10" cy="15" r="4" fill="#c85a45"/>')
 };
 
 function renderChips(){
@@ -126,6 +140,7 @@ function changed(){
 
 function syncHash(){
   const c=map.getCenter();
+  try{localStorage.setItem(ACTIVE_KEY,JSON.stringify([...active].filter(k=>CATS[k])));}catch{}
   history.replaceState(null,'',`#${c.lat.toFixed(5)}/${c.lng.toFixed(5)}/${map.getZoom()}/${[...active].join(',')}`);
 }
 
@@ -158,7 +173,7 @@ const TTL = 7*24*3600*1000;  // brauzerda 7 kun saqlanadi (sayt tez ochilishi uc
 const readCache = k=>{ try{ const o=JSON.parse(localStorage.getItem('yoldosh_c2_'+k)); return o && Date.now()-o.t<TTL ? o.d : null; }catch{ return null; } };
 const writeCache = (k,d)=>{ try{ localStorage.setItem('yoldosh_c2_'+k,JSON.stringify({t:Date.now(),d})); }catch{} };
 
-const PINCOL = {toilets:'#1e7fe0',water:'#0288d1',playground:'#2e7d32',fuel:'#f5a800',charging:'#2e9e4f',parking:'#1e6fd0',post:'#d32f2f',recycling:'#2e9e4f',viewpoint:'#7b1fa2',picnic:'#8d6e63',mosque:'#00796b',bin:'#546e7a',cafe:'#6d4c41',shelter:'#795548',bench:'#8d6e63',gym:'#ef6c00',bank:'#1565c0',pharmacy:'#d32f2f'};
+const PINCOL = {toilets:'#1e7fe0',water:'#0288d1',playground:'#2e7d32',fuel:'#f5a800',charging:'#2e9e4f',parking:'#1e6fd0',post:'#d32f2f',recycling:'#2e9e4f',viewpoint:'#7b1fa2',picnic:'#8d6e63',mosque:'#00796b',bin:'#546e7a',cafe:'#6d4c41',shelter:'#795548',bench:'#8d6e63',gym:'#ef6c00',bank:'#1565c0',pharmacy:'#d32f2f',notary:'#5b4b8a'};
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
 .mpin{position:relative;width:40px;height:52px;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));transform-origin:50% 100%;transition:transform .12s}
 .mpin .bg{display:block}
@@ -199,7 +214,7 @@ function buildCat(key){
       const x = data[index];
       markers.push(L.marker([x.la,x.lo],{icon})
         .bindPopup(popupHtml(key,x))
-        .bindTooltip(esc(x.t['name:uz']||x.t.name||CATS[key][1]),{permanent:true,direction:'top',offset:[0,-46],className:'lbl'}));
+        .bindTooltip(esc(x.t['name:uz']||x.t.name||CATS[key][1]),{direction:'top',offset:[0,-46],className:'lbl'}));
     }
     if(g.addLayers) g.addLayers(markers);
     else markers.forEach(m=>g.addLayer(m));
@@ -258,15 +273,33 @@ async function ensure(){
       if(fresh.length){
         try{
           const b = map.getBounds(), bb = [b.getSouth(),b.getWest(),b.getNorth(),b.getEast()].map(v=>v.toFixed(5)).join(',');
-          const r = await fetchMany(fresh, bb, 20000);
-          for(const k of fresh){ store[k]=r[k]; partial.add(k); buildCat(k); }
+          const results = await Promise.allSettled(fresh.map(k=>fetchMany([k], bb, 20000)));
+          for(let i=0;i<fresh.length;i++){
+            const k=fresh[i], result=results[i];
+            if(result.status==='fulfilled'){
+              store[k]=result.value[k]||[];
+              partial.add(k);
+              buildCat(k);
+            }
+          }
           updateStatus();
         }catch{}
       }
       // 2) keyin butun Toshkent
       try{
-        const r = await fetchMany(need, CITY_BB, 50000);
-        for(const k of need){ store[k]=r[k]; partial.delete(k); if(r[k].length) writeCache(k,r[k]); buildCat(k); }
+        const results = await Promise.allSettled(need.map(k=>fetchMany([k], CITY_BB, 50000)));
+        for(let i=0;i<need.length;i++){
+          const k=need[i], result=results[i];
+          if(result.status==='fulfilled'){
+            const data=result.value[k]||[];
+            store[k]=data;
+            partial.delete(k);
+            if(data.length) writeCache(k,data);
+            buildCat(k);
+          }else{
+            failed.add(k);
+          }
+        }
         updateStatus();
       }catch(e){
         need.forEach(k=>failed.add(k));
