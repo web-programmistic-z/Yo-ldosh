@@ -175,7 +175,7 @@
   aboutDialog.addEventListener('click', e => { if (e.target === aboutDialog) aboutDialog.close(); });
 })();
 
-// Telefon versiyasi: faqat YÖldosh sarlavhasini tepaga surib sahifani yangilash
+// Telefon versiyasi: sarlavha ustida vertikal tortib sahifani yangilash
 (() => {
   if (!window.matchMedia('(max-width: 760px)').matches) return;
 
@@ -185,6 +185,7 @@
   indicator.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i>';
   document.body.appendChild(indicator);
 
+  let startX = 0;
   let startY = 0;
   let pullDistance = 0;
   let tracking = false;
@@ -201,6 +202,7 @@
     if (window.scrollY > 0) return;
     const touch = event.touches[0];
     if (!touch) return;
+    startX = touch.clientX;
     startY = touch.clientY;
     pullDistance = 0;
     tracking = true;
@@ -210,8 +212,11 @@
     if (!tracking) return;
     const touch = event.touches[0];
     if (!touch) return;
-    pullDistance = Math.max(0, startY - touch.clientY);
-    if (pullDistance <= 0) return;
+    const deltaX = touch.clientX - startX;
+    const deltaY = startY - touch.clientY;
+    if (Math.abs(deltaX) > Math.abs(deltaY)) { resetIndicator(); return; }
+    pullDistance = Math.abs(deltaY);
+    if (pullDistance === 0) return;
 
     const shownDistance = Math.min(pullDistance * 0.75, 86);
     indicator.classList.add('visible');
