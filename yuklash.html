@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YÖldosh — joylar maʼlumotini yangilash</title>
+  <style>
+    :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#17301e;background:#f4f7f2}
+    body{max-width:760px;margin:32px auto;padding:0 16px}
+    .card{padding:20px;border:1px solid #d7e2d4;border-radius:16px;background:#fff;box-shadow:0 8px 28px #17301e12}
+    h1{margin:0 0 8px;font-size:23px}
+    p{line-height:1.55}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:16px 0}
+    label{display:flex;align-items:center;gap:8px;padding:10px;border-radius:10px;background:#edf4ea}
+    input{accent-color:#2e7d32}
+    button{min-height:44px;padding:10px 16px;border:0;border-radius:10px;background:#2e7d32;color:#fff;font-weight:700;cursor:pointer}
+    button:disabled{opacity:.65;cursor:wait}
+    #status{min-height:24px;margin:14px 0 0;color:#526358}
+    progress{width:100%;height:16px}    
+    @media(max-width:480px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>Joylar maʼlumotini yangilash</h1>
+    <p>Barcha kategoriyalar belgilangan. Yuklanganda Toshkentdagi tanlangan OSM maʼlumotlari bitta <code>joylar.js</code> fayliga yig‘iladi.</p>
+    <div class="grid" id="categories"></div>
+    <button id="load" type="button">Tanlangan kategoriyalarni yuklash</button>
+    <progress id="progress" value="0" max="100" hidden></progress>
+    <p id="status" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    const CATS={
+      toilets:['amenity','toilets'],water:['amenity','drinking_water'],playground:['leisure','playground'],
+      cafe:['amenity','cafe'],fuel:['amenity','fuel'],pharmacy:['amenity','pharmacy'],
+      charging:['amenity','charging_station'],parking:['amenity','parking'],post:['amenity','post_box'],
+      recycling:['amenity','recycling'],viewpoint:['tourism','viewpoint'],picnic:['tourism','picnic_site'],
+      mosque:['amenity','place_of_worship'],bin:['amenity','waste_basket'],shelter:['amenity','shelter'],
+      bench:['amenity','bench'],bank:['amenity','bank'],notary:['office','notary'],
+      gym:['leisure','fitness_station']
+    };
+    const NAMES={
+      toilets:'Hojatxona',water:'Ichimlik suvi',playground:'Oʻyin maydoni',cafe:'Kafe',
+      fuel:'Yoqilgʻi quyish',pharmacy:'Dorixona',charging:'Zaryad stansiyasi',parking:'Toʻxtash joyi',
+      post:'Pochta qutisi',recycling:'Qayta ishlash',viewpoint:'Manzara nuqtasi',picnic:'Piknik joyi',
+      mosque:'Masjid',bin:'Axlat qutisi',shelter:'Panohgoh',bench:'Skameyka',bank:'Bank',
+      notary:'Notarius',gym:'Ochiq sport maydoni'
+    };
+    const KEEP=['name','name:uz','addr:street','addr:housenumber','opening_hours','fee','wheelchair'];
+    const CITY='41.15,69.08,41.45,69.48';
+    const SERVERS=[
+      'https://overpass.osm.ch/api/interpreter',
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter',
+      'https://overpass.private.coffee/api/interpreter'
+    ];
+    const grid=document.getElementById('categories');
+    Object.keys(CATS).forEach(key=>{
+      const label=document.createElement('label');
+      const input=document.createElement('input');
+      input.type='checkbox';input.value=key;input.checked=true;
+      label.append(input,document.createTextNode(NAMES[key]));
+      grid.append(label);
+    });
+
+    async function fetchOverpass(query){
+      const errors=[];
+      let emptyResponses=0,lastEmptyResponse=null;
+      for(const server of SERVERS){
+        const controller=new AbortController();
+        const timer=setTimeout(()=>controller.abort(),90000);
+        try{
+          const response=await fetch(server,{
+            method:'POST',
+            headers:{'Content-Type':'application/x-www-form-urlencoded'},
+            body:'data='+encodeURIComponent(query),
+            signal:controller.signal
+          });
+          const text=await response.text();
+          if(!response.ok) throw new Error('Server xatosi: '+response.status+' '+text.slice(0,100));
+          if(text.trimStart().startsWith('<')){
+            const detail=text.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,350);
+            throw new Error((detail||'Server XML/HTML xatosi').slice(0,350));
+          }
+          let data;
+          try{data=JSON.parse(text);}catch{throw new Error('Server javobi JSON formatida emas.');}
+          if(data.remark&&/error|timeout|killed|out of memory/i.test(data.remark)) throw new Error(data.remark);
+          const timestamp=data.osm3s?.timestamp_osm_base;
+          const snapshot=typeof timestamp==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(timestamp)?Date.parse(timestamp):NaN;
+          if(!Number.isFinite(snapshot)) throw new Error('Server javobida OSM maʼlumot sanasi yoʻq.');
+          if(Date.now()-snapshot>7*24*60*60*1000) throw new Error('Serverdagi OSM maʼlumoti 7 kundan eski.');
+          if(!Array.isArray(data.elements)) throw new Error('Server javobida joylar roʻyxati yoʻq.');
+          if(!data.elements.length){
+            emptyResponses++;
+            lastEmptyResponse=data;
+            errors.push(server+': soʻrov 0 ta joy qaytardi.');
+            continue;
+          }
+          return data;
+        }catch(error){errors.push(server+': '+error.message);}
+        finally{clearTimeout(timer);}
+      }
+      if(emptyResponses===SERVERS.length) return lastEmptyResponse;
+      throw new Error(errors.join(' | ')||'Overpass serverlariga ulanib boʻlmadi.');
+    }
+
+    document.getElementById('load').addEventListener('click',async()=>{
+      const button=document.getElementById('load');
+      const status=document.getElementById('status');
+      const progress=document.getElementById('progress');
+      const keys=[...grid.querySelectorAll('input:checked')].map(input=>input.value);
+      if(!keys.length){status.textContent='Kamida bitta kategoriyani tanlang.';return;}
+      button.disabled=true;progress.hidden=false;progress.value=15;
+      const output=Object.fromEntries(keys.map(key=>[key,[]]));
+      try{
+        const batchSize=4;
+        const totalBatches=Math.ceil(keys.length/batchSize);
+        for(let start=0;start<keys.length;start+=batchSize){
+          const batch=keys.slice(start,start+batchSize);
+          const batchNumber=Math.floor(start/batchSize)+1;
+          status.textContent=`${batchNumber}/${totalBatches} — ${batch.map(key=>NAMES[key]).join(', ')} yuklanmoqda…`;
+          const clauses=batch.map(key=>{
+            const [tag,value]=CATS[key];
+            const religion=key==='mosque'?'["religion"="muslim"]':'';
+            return `nwr["${tag}"="${value}"]${religion}(${CITY});`;
+          }).join('');
+          const data=await fetchOverpass(`[out:json][timeout:60];(${clauses});out center 20000;`);
+          for(const element of data.elements||[]){
+            const tags=element.tags||{};
+            const key=batch.find(candidate=>{
+              const [tag,value]=CATS[candidate];
+              return tags[tag]===value&&(candidate!=='mosque'||tags.religion==='muslim');
+            });
+            const la=element.lat??element.center?.lat;
+            const lo=element.lon??element.center?.lon;
+            if(!key||la==null||lo==null) continue;
+            const t={};
+            for(const name of KEEP) if(tags[name]) t[name]=tags[name];
+            output[key].push({la,lo,t});
+          }
+          progress.value=15+Math.round((batchNumber/totalBatches)*80);
+          if(batchNumber<totalBatches) await new Promise(resolve=>setTimeout(resolve,1000));
+        }
+        const totalPoints=Object.values(output).reduce((sum,points)=>sum+points.length,0);
+        if(!totalPoints) throw new Error('Overpass serverlari tanlangan kategoriyalar boʻyicha 0 ta joy qaytardi. Boʻsh joylar.js yuklab olinmadi; keyinroq qayta urinib koʻring.');
+        progress.value=100;
+        const content='window.JOYLAR_SANA='+JSON.stringify(new Date().toISOString().slice(0,10))+';\n'
+          +'window.JOYLAR='+JSON.stringify(output)+';\n';
+        const url=URL.createObjectURL(new Blob([content],{type:'application/javascript;charset=utf-8'}));
+        const link=document.createElement('a');
+        link.href=url;link.download='joylar.js';link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+        const empty=keys.filter(key=>!output[key].length).map(key=>NAMES[key]);
+        status.textContent=`Tayyor: ${totalPoints} ta joy. Boʻsh kategoriyalar: ${empty.length?empty.join(', '):'yoʻq'}. Yuklangan faylni eski joylar.js bilan almashtiring.`;
+      }catch(error){
+        status.textContent='Xato: '+error.message;
+      }finally{button.disabled=false;}          
+    });
+  </script>
+</body>
+</html>

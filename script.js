@@ -125,6 +125,7 @@ $('presets').onclick = e=>{
 $('cats').onclick = e=>{const k=e.target.closest('button')?.dataset.c; if(!k) return;
   if(active.has(k)){            // oʻchirish: belgilar darhol yoʻqoladi, serverga soʻrov kerak emas
     active.delete(k); renderChips(); syncHash(); syncLayers(); renderMine();
+    if(emptyCategories.has(k)) delete store[k];
     $('status').textContent = active.size ? `"${CATS[k][1]}" yashirildi.` : 'Kamida bitta kategoriyani tanlang.';
     return;
   }
@@ -133,7 +134,8 @@ $('cats').onclick = e=>{const k=e.target.closest('button')?.dataset.c; if(!k) re
 function changed(){
   renderChips(); syncHash();
   syncLayers(); renderMine();
-  failed.clear();
+  for(const k of active) failed.delete(k);
+  renderCategoryIssues();
   if(active.size) ensure();
   else $('status').textContent=T('pickOne');
 }
@@ -146,7 +148,7 @@ function syncHash(){
 
 const esc = s => String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 let ctl = null, timer = null, addrMarker = null;
-const OVERPASS = ['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
+const OVERPASS = ['https://overpass.osm.ch/api/interpreter','https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
 
 
 // Barcha serverlarga bir vaqtda soʻrov; birinchi javob beradigani olinadi, 15 soniyada tugaydi
@@ -159,7 +161,12 @@ function overpass(query, signal, ms=15000){
       const r = await fetch(url,{method:'POST',body:'data='+encodeURIComponent(query),
         headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:c.signal});
       if(!r.ok) throw new Error(r.status);
-      return await r.json();
+      const data=await r.json();
+      const snapshot=Date.parse(data.osm3s?.timestamp_osm_base||'');
+      if(!Number.isFinite(snapshot)||Date.now()-snapshot>7*24*3600*1000){
+        throw new Error('Overpass serveridagi OSM maʼlumoti eskirgan yoki sanasi yoʻq.');
+      }
+      return data;
     }finally{ clearTimeout(t); }
   }));
 }
@@ -169,6 +176,7 @@ const CITY_BB = [41.15,69.08,41.45,69.48].join(',');   // janub,gʻarb,shimol,sh
 const KEEP = ['name','name:uz','addr:street','addr:housenumber','opening_hours','fee','wheelchair'];
 const store = {};            // kategoriya -> [{la,lo,t}]
 const failed = new Set();
+const emptyCategories = new Set();
 const TTL = 7*24*3600*1000;  // brauzerda 7 kun saqlanadi (sayt tez ochilishi uchun)
 const readCache = k=>{ try{ const o=JSON.parse(localStorage.getItem('yoldosh_c2_'+k)); return o && Date.now()-o.t<TTL ? o.d : null; }catch{ return null; } };
 const writeCache = (k,d)=>{ try{ localStorage.setItem('yoldosh_c2_'+k,JSON.stringify({t:Date.now(),d})); }catch{} };
@@ -239,9 +247,37 @@ async function fetchMany(keys, bb, ms){
   }
   return res;
 }
+function renderCategoryIssues(){
+  const root=$('categoryIssues');
+  if(!root) return;
+  root.textContent='';
+  const issues=[];
+  for(const k of Object.keys(CATS)){
+    if(CATS[k][5]&&!(window.JOYLAR?.[k]?.length)) issues.push([k,'categoryMissingStatic']);
+    else if(failed.has(k)) issues.push([k,'categoryFetchFailed']);
+    else if(emptyCategories.has(k)) issues.push([k,'categoryNoResults']);
+  }
+  if(!issues.length){
+    root.textContent=T('categoryIssuesEmpty');
+    return;
+  }
+  const list=document.createElement('ul');
+  for(const [key,message] of issues){
+    const item=document.createElement('li');
+    item.textContent=T(message,catName(key));
+    list.append(item);
+  }
+  root.append(list);
+}
 function updateStatus(){
+  renderCategoryIssues();
   if(!active.size){ $('status').textContent=T('pickOne'); return; }
   const n = [...active].reduce((s,k)=>s+(store[k]?.length||0),0);
+  const unavailable = [...active].filter(k=>failed.has(k)).map(catName);
+  if(unavailable.length){
+    $('status').textContent = `${T('categoryFail',unavailable.join(', '))} ${T('retry')}`;
+    return;
+  }
   const part = [...active].some(k=>partial.has(k));
   const miss = [...active].some(k=>CATS[k][5] && !(window.JOYLAR?.[k]?.length));
   $('status').textContent = n ? (part ? T('partial',n) : T('done',n)) : (miss ? T('noStatic') : T('none'));
@@ -262,11 +298,12 @@ async function ensure(){
       const need = [];
       for(const k of todo){
         const c = window.JOYLAR?.[k] || readCache(k);
-        if(c){ store[k]=c; partial.delete(k); buildCat(k); }
-        else if(CATS[k][5]){ store[k]=[]; partial.delete(k); buildCat(k); }
+        if(c){ store[k]=c; if(c.length) emptyCategories.delete(k); else emptyCategories.add(k); partial.delete(k); buildCat(k); }
+        else if(CATS[k][5]){ store[k]=[]; emptyCategories.delete(k); partial.delete(k); buildCat(k); }
         else need.push(k);
       }
       if(!need.length){ updateStatus(); continue; }
+      need.forEach(k=>emptyCategories.delete(k));
       $('status').textContent = `Yuklanmoqda: ${need.map(k=>CATS[k][1]).join(', ')}…`;
       // 1) avval koʻrinib turgan hudud (tez)
       const fresh = need.filter(k=>!store[k]);
@@ -294,15 +331,21 @@ async function ensure(){
             const data=result.value[k]||[];
             store[k]=data;
             partial.delete(k);
+            failed.delete(k);
+            if(data.length) emptyCategories.delete(k);
+            else emptyCategories.add(k);
             if(data.length) writeCache(k,data);
             buildCat(k);
           }else{
             failed.add(k);
+            emptyCategories.delete(k);
           }
         }
         updateStatus();
       }catch(e){
         need.forEach(k=>failed.add(k));
+        need.forEach(k=>emptyCategories.delete(k));
+        renderCategoryIssues();
         const why = e?.errors?.[0]?.message || e?.message || '';
         $('status').textContent = (need.some(k=>store[k]?.length)
           ? 'Butun Toshkentni yuklab boʻlmadi, faqat koʻrinib turgan hudud koʻrsatilmoqda.'
