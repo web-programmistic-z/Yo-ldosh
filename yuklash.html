@@ -85,11 +85,12 @@
           let data;
           try{data=JSON.parse(text);}catch{throw new Error('Server javobi JSON formatida emas.');}
           if(data.remark&&/error|timeout|killed|out of memory/i.test(data.remark)) throw new Error(data.remark);
-          const timestamp=data.osm3s?.timestamp_osm_base;
-          const snapshot=typeof timestamp==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(timestamp)?Date.parse(timestamp):NaN;
-          if(!Number.isFinite(snapshot)) throw new Error('Server javobida OSM maʼlumot sanasi yoʻq.');
-          if(Date.now()-snapshot>7*24*60*60*1000) throw new Error('Serverdagi OSM maʼlumoti 7 kundan eski.');
           if(!Array.isArray(data.elements)) throw new Error('Server javobida joylar roʻyxati yoʻq.');
+          const timestamp=data.osm3s?.timestamp_osm_base;
+          if(typeof timestamp==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(timestamp)){
+            const snapshot=Date.parse(timestamp);
+            if(Number.isFinite(snapshot)&&Date.now()-snapshot>7*24*60*60*1000) throw new Error('Serverdagi OSM maʼlumoti 7 kundan eski.');
+          }
           if(!data.elements.length){
             emptyResponses++;
             lastEmptyResponse=data;

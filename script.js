@@ -162,9 +162,12 @@ function overpass(query, signal, ms=15000){
         headers:{'Content-Type':'application/x-www-form-urlencoded'},signal:c.signal});
       if(!r.ok) throw new Error(r.status);
       const data=await r.json();
-      const snapshot=Date.parse(data.osm3s?.timestamp_osm_base||'');
-      if(!Number.isFinite(snapshot)||Date.now()-snapshot>7*24*3600*1000){
-        throw new Error('Overpass serveridagi OSM maʼlumoti eskirgan yoki sanasi yoʻq.');
+      const timestamp=data.osm3s?.timestamp_osm_base;
+      const snapshot=typeof timestamp==='string'&&/^\d{4}-\d{2}-\d{2}T/.test(timestamp)
+        ? Date.parse(timestamp)
+        : NaN;
+      if(Number.isFinite(snapshot)&&Date.now()-snapshot>7*24*3600*1000){
+        throw new Error('Overpass serveridagi OSM maʼlumoti eskirgan.');
       }
       return data;
     }finally{ clearTimeout(t); }
@@ -205,6 +208,7 @@ function popupHtml(key,x){
   if(t.fee) h += `<br>💰 Toʻlov: ${t.fee==='yes'?'bor':t.fee==='no'?'yoʻq':esc(t.fee)}`;
   if(t.wheelchair) h += `<br>♿ ${t.wheelchair==='yes'?'Mos':t.wheelchair==='no'?'Mos emas':esc(t.wheelchair)}`;
   h += `<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${x.la},${x.lo}">Yoʻnalish →</a>`;
+  h += `<br><a target="_blank" rel="noopener" href="https://yandex.com/maps/?rtext=~${x.la},${x.lo}&rtt=auto">Yandex Maps: Yoʻnalish →</a>`;
   return h;
 }
 const buildGeneration = {};
@@ -526,6 +530,12 @@ function requestGpsLocation(){
     showLocationBanner('error',T('noGeo'),T('noGeoHelp'));
     return;
   }
+  const locationManager=window.Telegram?.WebApp?.LocationManager;
+  if(locationManager){
+    locationManager.init(()=>{
+      if(!locationManager.isLocationAvailable) locationManager.openSettings();
+    });
+  }
   if(addMode) setAddMode(false);
   if(locPickMode) setLocPickMode(false);
   setLocPickMode(false);
@@ -536,12 +546,17 @@ function requestGpsLocation(){
     navigator.geolocation.clearWatch(gpsWatchId);
   }
   gpsWatchId=navigator.geolocation.watchPosition(showGpsLocation,error=>{
-    if(gpsWatchId!==null){
+    const keepWatching=error.code===error.POSITION_UNAVAILABLE || error.code===error.TIMEOUT;
+    if(!keepWatching && gpsWatchId!==null){
       navigator.geolocation.clearWatch(gpsWatchId);
       gpsWatchId=null;
     }
-    gpsHasInitialFix=false;
-    $('loc').classList.remove('on');
+    if(keepWatching){
+      $('loc').classList.add('on');
+    }else{
+      gpsHasInitialFix=false;
+      $('loc').classList.remove('on');
+    }
     const denied=error.code===error.PERMISSION_DENIED;
     const unavailable=error.code===error.POSITION_UNAVAILABLE;
     const timedOut=error.code===error.TIMEOUT;
@@ -554,7 +569,7 @@ function requestGpsLocation(){
       : timedOut ? T('locationTimeoutHelp')
       : T('noGeoHelp');
     $('status').textContent=message;
-    showLocationBanner('error',message,detail);
+    showLocationBanner('error',message,detail,keepWatching ? 8000 : 3000);
   },{
     enableHighAccuracy:true,
     timeout:15000,
