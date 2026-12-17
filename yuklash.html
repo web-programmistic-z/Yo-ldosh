@@ -16,6 +16,9 @@
     button{min-height:44px;padding:10px 16px;border:0;border-radius:10px;background:#2e7d32;color:#fff;font-weight:700;cursor:pointer}
     button:disabled{opacity:.65;cursor:wait}
     #status{min-height:24px;margin:14px 0 0;color:#526358}
+    #cached-download{display:inline-block;margin-top:8px;color:#245d2c;font-weight:700}
+    #error-details{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.9em}
+    [hidden]{display:none!important}
     progress{width:100%;height:16px}    
     @media(max-width:480px){.grid{grid-template-columns:1fr}}
   </style>
@@ -28,7 +31,13 @@
     <button id="load" type="button">Tanlangan kategoriyalarni yuklash</button>
     <progress id="progress" value="0" max="100" hidden></progress>
     <p id="status" role="status" aria-live="polite"></p>
+    <a id="cached-download" href="joylar.js" download="joylar.js" hidden></a>
+    <details id="error-details-panel" hidden>
+      <summary>Texnik tafsilotlar</summary>
+      <pre id="error-details"></pre>
+    </details>
   </main>
+  <script src="joylar.js"></script>
   <script>
     const CATS={
       toilets:['amenity','toilets'],water:['amenity','drinking_water'],playground:['leisure','playground'],
@@ -109,6 +118,10 @@
       const button=document.getElementById('load');
       const status=document.getElementById('status');
       const progress=document.getElementById('progress');
+      const cachedDownload=document.getElementById('cached-download');
+      const errorDetailsPanel=document.getElementById('error-details-panel');
+      cachedDownload.hidden=true;
+      errorDetailsPanel.hidden=true;
       const keys=[...grid.querySelectorAll('input:checked')].map(input=>input.value);
       if(!keys.length){status.textContent='Kamida bitta kategoriyani tanlang.';return;}
       button.disabled=true;progress.hidden=false;progress.value=15;
@@ -154,7 +167,17 @@
         const empty=keys.filter(key=>!output[key].length).map(key=>NAMES[key]);
         status.textContent=`Tayyor: ${totalPoints} ta joy. Boʻsh kategoriyalar: ${empty.length?empty.join(', '):'yoʻq'}. Yuklangan faylni eski joylar.js bilan almashtiring.`;
       }catch(error){
-        status.textContent='Xato: '+error.message;
+        progress.hidden=true;
+        progress.value=0;
+        status.textContent='Yangilash amalga oshmadi. Overpass xizmatlaridan maʼlumot olib boʻlmadi. Keyinroq qayta urinib koʻring.';
+        document.getElementById('error-details').textContent=error.message;
+        errorDetailsPanel.hidden=false;
+        const cachedPoints=Object.values(window.JOYLAR||{}).some(points=>Array.isArray(points)&&points.length);
+        if(cachedPoints&&window.JOYLAR_SANA){
+          cachedDownload.textContent=`Jonli yangilash ishlamadi. Mavjud maʼlumotni yuklab olish (${window.JOYLAR_SANA})`;
+          cachedDownload.hidden=false;
+          status.textContent+=' Mavjud fayldagi maʼlumot sanasi: '+window.JOYLAR_SANA+'.';
+        }
       }finally{button.disabled=false;}          
     });
   </script>
