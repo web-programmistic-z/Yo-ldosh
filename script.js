@@ -192,6 +192,7 @@ document.head.appendChild(Object.assign(document.createElement('style'),{textCon
 .mpin .in svg{display:block}
 .mpin.mine .bg path{stroke:#14281a;stroke-dasharray:3 2}
 .mpin.sel{transform:scale(1.2)}
+.route-brand{margin-left:5px;font-size:1.1em;vertical-align:-1px}
 `}));
 // Tomchi (pin) shaklidagi belgi: rangli tomchi, ichida oq doira va ikonka
 function pinIcon(key, mine){
@@ -207,8 +208,8 @@ function popupHtml(key,x){
   if(t.opening_hours) h += `<br>🕒 ${esc(t.opening_hours)}`;
   if(t.fee) h += `<br>💰 Toʻlov: ${t.fee==='yes'?'bor':t.fee==='no'?'yoʻq':esc(t.fee)}`;
   if(t.wheelchair) h += `<br>♿ ${t.wheelchair==='yes'?'Mos':t.wheelchair==='no'?'Mos emas':esc(t.wheelchair)}`;
-  h += `<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${x.la},${x.lo}">Yoʻnalish →</a>`;
-  h += `<br><a target="_blank" rel="noopener" href="https://yandex.com/maps/?rtext=~${x.la},${x.lo}&rtt=auto">Yandex Maps: Yoʻnalish →</a>`;
+  h += `<br><a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${x.la},${x.lo}">Google Maps: Yoʻnalish → <i class="fa-brands fa-google route-brand" aria-hidden="true"></i></a>`;
+  h += `<br><a target="_blank" rel="noopener" href="https://yandex.com/maps/?rtext=~${x.la},${x.lo}&rtt=auto">Yandex Maps: Yoʻnalish → <i class="fa-brands fa-yandex route-brand" aria-hidden="true"></i></a>`;
   return h;
 }
 const buildGeneration = {};
