@@ -6,7 +6,7 @@
   if(!buttons.length) return;
   const t=key=>T(key);
   const firebaseConfig={
-    apiKey:'AIzaSyDYXpSLcuOvs4Fji8cFHjrdPyA0_y7PaazE',
+    apiKey:'AIzaSyDXpSLcuOvs4Fji8cFHjrdPyA0_y7PaazE',
     authDomain:'yoldosh-z.firebaseapp.com',
     projectId:'yoldosh-z',
     storageBucket:'yoldosh-z.firebasestorage.app',
@@ -213,6 +213,8 @@
       console.error('Google orqali kirib boʻlmadi.',signInError);
       error.textContent=['auth/unauthorized-domain','auth/operation-not-supported-in-this-environment'].includes(signInError.code)
         ? t('profileGoogleDomain')
+        : signInError.code==='auth/api-key-not-valid.-please-pass-a-valid-api-key'
+          ? t('profileGoogleInvalidKey')
         : signInError.code==='auth/operation-not-allowed'
           ? t('profileGoogleProviderDisabled')
           : t('profileGoogleFailed');
