@@ -139,6 +139,7 @@
       +'<input id="profileSurname" name="surname" type="text" autocomplete="family-name" maxlength="50" required>'
       +'<div class="profile-error" role="alert" aria-live="polite"></div>'
       +'<button type="button" class="profile-google-login"><i class="fa-brands fa-google" aria-hidden="true"></i><span>'+t('profileGoogleLogin')+'</span></button>'
+      +'<div class="profile-google-fallback" hidden></div>'
       +'<button type="submit" class="profile-save">'+t('saveProfile')+'</button>'
       +'<button type="button" class="profile-exit" hidden>'+t('exitProfile')+'</button>'
       +'</form></div>';
@@ -224,10 +225,36 @@
         return;
       }
       setStatus(t('profileGoogleSignedIn'));
+      if(dialog?.open) dialog.close();
     }catch(signInError){
       console.error('Google orqali kirib boʻlmadi.',signInError);
       setStatus(t('profileGoogleFailed'));
       showGoogleError(googleAuthErrorMessage(signInError));
+    }
+  }
+
+  function showGoogleButtonFallback(){
+    const button=dialog.querySelector('.profile-google-login');
+    const fallback=dialog.querySelector('.profile-google-fallback');
+    if(!button||!fallback||fallback.dataset.rendered==='true') return;
+
+    try{
+      fallback.hidden=false;
+      const width=Math.min(400,Math.floor(fallback.getBoundingClientRect().width));
+      window.google.accounts.id.renderButton(fallback,{
+        type:'standard',
+        theme:'outline',
+        size:'large',
+        text:'signin_with',
+        shape:'rectangular',
+        logo_alignment:'left',
+        width
+      });
+      fallback.dataset.rendered='true';
+      button.remove();
+    }catch(error){
+      fallback.hidden=true;
+      console.error('Google kirish tugmasini chiqarib boʻlmadi.',error);
     }
   }
 
@@ -238,6 +265,7 @@
       error.textContent=t('profileGoogleUnavailable');
       return;
     }
+    if(dialog.contains(document.activeElement)) document.activeElement.blur();
     dialog.close();
     setStatus(t('profileGoogleSigningIn'));
     try{
@@ -248,7 +276,8 @@
           auto_select:false,
           cancel_on_tap_outside:true,
           context:'signin',
-          itp_support:true
+          itp_support:true,
+          use_fedcm_for_button:true
         });
         googleOneTapInitialized=true;
       }
@@ -257,12 +286,14 @@
           console.warn('Google One Tap koʻrsatilmagan.');
           setStatus(t('profileGoogleFailed'));
           showGoogleError(t('profileGooglePromptUnavailable'));
+          showGoogleButtonFallback();
         }
       });
     }catch(promptError){
       console.error('Google One Tap ochilmadi.',promptError);
       setStatus(t('profileGoogleFailed'));
       showGoogleError(t('profileGoogleFailed'));
+      showGoogleButtonFallback();
     }
   }
 
@@ -300,7 +331,9 @@
     showPreview(profile?.photo||'');
     updateAvatarSelection();
     dialog.showModal();
-    dialog.querySelector('#profileName').focus();
+    if(window.matchMedia('(min-width: 761px)').matches){
+      dialog.querySelector('#profileName').focus();
+    }
   }
 
   function showPreview(source){
