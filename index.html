@@ -68,13 +68,13 @@
     <button type="button" class="profile-btn profile-btn-mobile" aria-label="Profilni tahrirlash" title="Profilni tahrirlash">
       <i class="fa-solid fa-user" aria-hidden="true"></i>
     </button>
-    <button type="button" id="panelBtn" class="panel-btn" data-tooltip="Panel" aria-label="Panelni yopish / ochish" aria-expanded="true">
+    <button type="button" id="panelBtn" class="panel-btn" title="Panelni yig‘ish" aria-label="Panelni yopish / ochish" aria-expanded="true">
       <i class="fa-solid fa-angles-up"></i>
     </button>
   </div>
 
   <form id="sf">
-    <input id="q" data-i18n-ph="search_ph" placeholder="Shahar yoki manzil qidiring…" aria-label="Qidiruv" style="border:2px solid #4dff00;">
+    <input id="q" data-i18n-ph="search_ph" placeholder="Shahar yoki manzil qidiring…" aria-label="Qidiruv">
   </form>
 
   <div class="actions">
@@ -89,7 +89,7 @@
   <h2 data-i18n="cats">Kategoriyalar</h2>
   <div class="chips" id="cats"></div>
 
-  <div id="status" data-i18n="status0" style="border:2px solid #000000;">Xaritani siljiting — nuqtalar avtomatik yuklanadi.</div>
+  <div id="status" data-i18n="status0">Xaritani siljiting — nuqtalar avtomatik yuklanadi.</div>
   <section class="category-health" aria-live="polite">
     <h2 data-i18n="categoryIssuesTitle">Kategoriyalar holati</h2>
     <div id="categoryIssues">Kategoriyalar tanlanganda tekshiriladi.</div>
@@ -154,20 +154,16 @@
 <script defer src="tarjima.js"></script>
 <script defer src="joylar.js"></script>
 <script defer src="script.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
 <script defer src="profile.js"></script>
 <script>
 (() => {
   const btn = document.getElementById('panelBtn');
-  const placeTooltip = () => {
-    const rect = btn.getBoundingClientRect();
-    btn.style.setProperty('--tooltip-x', `${rect.right + 8}px`);
-    btn.style.setProperty('--tooltip-y', `${rect.top + rect.height / 2}px`);
-  };
-  btn.addEventListener('mouseenter', placeTooltip);
-  btn.addEventListener('focus', placeTooltip);
   btn.addEventListener('click', () => {
     const closed = document.body.classList.toggle('panel-closed');
     btn.setAttribute('aria-expanded', !closed);
+    btn.title = closed ? 'Panelni ochish' : 'Panelni yig‘ish';
     setTimeout(() => {
       if (typeof map !== 'undefined' && map?.invalidateSize) map.invalidateSize();
     }, 1050);

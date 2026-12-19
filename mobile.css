@@ -23,7 +23,7 @@
   }
 
   .sidebar {
-    top: calc(8px + env(safe-area-inset-top, 0px));
+    top: calc(20px + env(safe-area-inset-top, 0px));
     left: 8px;
     right: 8px;
     bottom: auto;
@@ -36,13 +36,31 @@
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     border-radius: 16px;
+    background: rgba(255, 255, 255, 0.62);
+    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    backdrop-filter: blur(12px) saturate(135%);
+    border-color: rgba(255, 255, 255, 0.9);
+    box-shadow: 0 10px 30px rgba(20, 40, 26, 0.18);
   }
 
   footer { display: none; }
   .sidebar .head h1 { line-height: 1.15; }
   .sidebar input, .sidebar button { min-height: 44px; }
+  .sidebar input {
+    background: rgba(255, 255, 255, 0.94);
+    border-color: rgba(46, 125, 50, 0.38);
+  }
+  .sidebar input:focus-visible {
+    outline: 2px solid rgba(76, 175, 80, 0.24);
+    border-color: var(--acd);
+  }
   .sidebar .actions { gap: 5px; }
-  .sidebar .actions button { min-width: 0; padding: 7px 8px; }
+  .sidebar .actions button {
+    min-width: 0;
+    padding: 7px 8px;
+    background: rgba(255, 255, 255, 0.86);
+    border-color: rgba(255, 255, 255, 0.95);
+  }
   .sidebar .chips { gap: 5px; }
   .sidebar .chips button {
     min-height: 40px;
@@ -59,9 +77,14 @@
   .sidebar .panel-btn,
   .maptools .about-btn,
   .maptools .lang-btn {
-    background: rgba(255, 255, 255, 0.38);
+    background: rgba(255, 255, 255, 0.64);
     border-color: rgba(255, 255, 255, 0.6);
     color: var(--fg);
+  }
+  .maptools .about-btn,
+  .maptools .lang-btn {
+    -webkit-backdrop-filter: blur(8px) saturate(135%);
+    backdrop-filter: blur(8px) saturate(135%);
   }
   .maptools .lang-btn {
     flex-direction: column;

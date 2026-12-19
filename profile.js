@@ -5,6 +5,14 @@
   const buttons=[...document.querySelectorAll('.profile-btn')];
   if(!buttons.length) return;
   const t=key=>T(key);
+  const firebaseConfig={
+    apiKey:'AIzaSyDYXpSLcuOvs4Fji8cFHjrdPyA0_y7PaazE',
+    authDomain:'yoldosh-z.firebaseapp.com',
+    projectId:'yoldosh-z',
+    storageBucket:'yoldosh-z.firebasestorage.app',
+    messagingSenderId:'985770648207',
+    appId:'1:985770648207:web:0db828074eafd39b9306fa'
+  };
 
   let profile=readProfile();
   let dialog=null;
@@ -12,6 +20,21 @@
   let selectedAvatar=null;
   let photoProcessing=false;
   let photoProcessId=0;
+  let firebaseAuth=null;
+  let googleProvider=null;
+
+  if(window.firebase?.apps){
+    try{
+      const app=window.firebase.apps.length
+        ? window.firebase.app()
+        : window.firebase.initializeApp(firebaseConfig);
+      firebaseAuth=app.auth();
+      googleProvider=new window.firebase.auth.GoogleAuthProvider();
+      googleProvider.setCustomParameters({prompt:'select_account'});
+    }catch(error){
+      console.error('Firebase Authentication ishga tushmadi.',error);
+    }
+  }
 
   const avatarColors=[
     ['#D7F7E8','#2F7D5B','#8ED8B8'],
@@ -116,6 +139,7 @@
       +'<label for="profileSurname">'+t('lastName')+'</label>'
       +'<input id="profileSurname" name="surname" type="text" autocomplete="family-name" maxlength="50" required>'
       +'<div class="profile-error" role="alert" aria-live="polite"></div>'
+      +'<button type="button" class="profile-google-login"><i class="fa-brands fa-google" aria-hidden="true"></i><span>'+t('profileGoogleLogin')+'</span></button>'
       +'<button type="submit" class="profile-save">'+t('saveProfile')+'</button>'
       +'<button type="button" class="profile-exit" hidden>'+t('exitProfile')+'</button>'
       +'</form></div>';
@@ -124,11 +148,78 @@
     const form=dialog.querySelector('.profile-form');
     dialog.querySelector('.profile-close').addEventListener('click',()=>dialog.close());
     dialog.querySelector('.profile-exit').addEventListener('click',clearProfile);
+    dialog.querySelector('.profile-google-login').addEventListener('click',signInWithGoogle);
     dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
     dialog.querySelector('#profilePhoto').addEventListener('change',previewPhoto);
     renderAvatarGrid();
     form.addEventListener('submit',saveProfile);
     return dialog;
+  }
+
+  function applyGoogleProfile(user){
+    const fullName=(user.displayName||'').trim();
+    const nameParts=fullName.split(/\s+/).filter(Boolean);
+    const name=nameParts.shift()||'';
+    if(!name) return false;
+    const googleProfile={
+      name,
+      surname:nameParts.join(' '),
+      photo:user.photoURL||'',
+      googleUid:user.uid,
+      email:user.email||''
+    };
+    profile=googleProfile;
+    renderButton();
+    try{
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(googleProfile));
+    }catch(error){
+      console.warn('Google profilini saqlab boʻlmadi.',error);
+      if(dialog) dialog.querySelector('.profile-error').textContent=t('profileSaveFailed');
+    }
+    if(dialog){
+      selectedPhoto=null;
+      selectedAvatar=avatarIndexFromPhoto(googleProfile.photo);
+      photoProcessing=false;
+      photoProcessId++;
+      dialog.querySelector('#profileName').value=googleProfile.name;
+      dialog.querySelector('#profileSurname').value=googleProfile.surname;
+      dialog.querySelector('.profile-exit').hidden=false;
+      showPreview(googleProfile.photo);
+      updateAvatarSelection();
+    }
+    return true;
+  }
+
+  async function signInWithGoogle(){
+    const button=dialog.querySelector('.profile-google-login');
+    const buttonLabel=button.querySelector('span');
+    const error=dialog.querySelector('.profile-error');
+    error.textContent='';
+    if(!firebaseAuth||!googleProvider){
+      error.textContent=t('profileGoogleUnavailable');
+      return;
+    }
+    button.disabled=true;
+    buttonLabel.textContent=t('profileGoogleSigningIn');
+    try{
+      const result=await firebaseAuth.signInWithPopup(googleProvider);
+      if(!result.user||!applyGoogleProfile(result.user)){
+        error.textContent=t('profileGoogleNameMissing');
+        return;
+      }
+      setStatus(t('profileGoogleSignedIn'));
+    }catch(signInError){
+      if(['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(signInError.code)) return;
+      console.error('Google orqali kirib boʻlmadi.',signInError);
+      error.textContent=['auth/unauthorized-domain','auth/operation-not-supported-in-this-environment'].includes(signInError.code)
+        ? t('profileGoogleDomain')
+        : signInError.code==='auth/operation-not-allowed'
+          ? t('profileGoogleProviderDisabled')
+          : t('profileGoogleFailed');
+    }finally{
+      button.disabled=false;
+      buttonLabel.textContent=t('profileGoogleLogin');
+    }
   }
 
   function renderAvatarGrid(){
@@ -290,7 +381,13 @@
       const photo=selectedAvatar!==null && selectedAvatar>=0
         ? avatarDataUrl(selectedAvatar)
         : selectedPhoto||profile?.photo||'';
-      const nextProfile={name,surname,photo};
+      const nextProfile={
+        name,
+        surname,
+        photo,
+        googleUid:firebaseAuth?.currentUser?.uid||profile?.googleUid||'',
+        email:firebaseAuth?.currentUser?.email||profile?.email||''
+      };
       localStorage.setItem(STORAGE_KEY,JSON.stringify(nextProfile));
       profile=nextProfile;
       renderButton();
@@ -306,8 +403,11 @@
     }
   }
 
-  function clearProfile(){
+  async function clearProfile(){
+    const exitButton=dialog.querySelector('.profile-exit');
+    exitButton.disabled=true;
     try{
+      if(firebaseAuth?.currentUser) await firebaseAuth.signOut();
       localStorage.removeItem(STORAGE_KEY);
       profile=null;
       selectedPhoto=null;
@@ -315,11 +415,23 @@
       dialog.close();
       setStatus(t('profileCleared'));
     }catch(error){
-      dialog.querySelector('.profile-error').textContent=t('profileSaveFailed');
-      console.warn('Profilni oʻchirib boʻlmadi.',error);
+      dialog.querySelector('.profile-error').textContent=firebaseAuth?.currentUser
+        ? t('profileGoogleSignOutFailed')
+        : t('profileSaveFailed');
+      console.warn('Profildan chiqib boʻlmadi.',error);
+    }finally{
+      exitButton.disabled=false;
     }
   }
 
   buttons.forEach(button=>button.addEventListener('click',openDialog));
   renderButton();
+  if(firebaseAuth){
+    firebaseAuth.onAuthStateChanged(user=>{
+      if(!user||profile?.googleUid===user.uid) return;
+      if(!applyGoogleProfile(user)){
+        console.warn('Google profilidan ism olinmadi.');
+      }
+    });
+  }
 })();
