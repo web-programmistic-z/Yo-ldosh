@@ -13,6 +13,7 @@
     messagingSenderId:'985770648207',
     appId:'1:985770648207:web:0db828074eafd39b9306fa'
   };
+  const googleClientId='985770648207-slc7i95445u08c7fm926l87vp4rdium7.apps.googleusercontent.com';
 
   let profile=readProfile();
   let dialog=null;
@@ -21,7 +22,7 @@
   let photoProcessing=false;
   let photoProcessId=0;
   let firebaseAuth=null;
-  let googleProvider=null;
+  let googleOneTapInitialized=false;
 
   if(window.firebase?.apps){
     try{
@@ -29,8 +30,6 @@
         ? window.firebase.app()
         : window.firebase.initializeApp(firebaseConfig);
       firebaseAuth=app.auth();
-      googleProvider=new window.firebase.auth.GoogleAuthProvider();
-      googleProvider.setCustomParameters({prompt:'select_account'});
     }catch(error){
       console.error('Firebase Authentication ishga tushmadi.',error);
     }
@@ -190,37 +189,80 @@
     return true;
   }
 
-  async function signInWithGoogle(){
-    const button=dialog.querySelector('.profile-google-login');
-    const buttonLabel=button.querySelector('span');
+  function showGoogleError(message){
+    if(!dialog) createDialog();
+    if(!dialog.open) dialog.showModal();
     const error=dialog.querySelector('.profile-error');
-    error.textContent='';
-    if(!firebaseAuth||!googleProvider){
-      error.textContent=t('profileGoogleUnavailable');
-      return;
+    error.textContent=message;
+  }
+
+  function googleAuthErrorMessage(error){
+    if(['auth/unauthorized-domain','auth/operation-not-supported-in-this-environment'].includes(error.code)){
+      return t('profileGoogleDomain');
     }
-    button.disabled=true;
-    buttonLabel.textContent=t('profileGoogleSigningIn');
+    if(error.code==='auth/api-key-not-valid.-please-pass-a-valid-api-key'){
+      return t('profileGoogleInvalidKey');
+    }
+    if(error.code==='auth/operation-not-allowed'){
+      return t('profileGoogleProviderDisabled');
+    }
+    return t('profileGoogleFailed');
+  }
+
+  async function handleGoogleCredential(response){
     try{
-      const result=await firebaseAuth.signInWithPopup(googleProvider);
+      if(!response?.credential){
+        setStatus(t('profileGoogleFailed'));
+        showGoogleError(t('profileGoogleFailed'));
+        return;
+      }
+      const credential=window.firebase.auth.GoogleAuthProvider.credential(response.credential);
+      const result=await firebaseAuth.signInWithCredential(credential);
       if(!result.user||!applyGoogleProfile(result.user)){
-        error.textContent=t('profileGoogleNameMissing');
+        setStatus(t('profileGoogleFailed'));
+        showGoogleError(t('profileGoogleNameMissing'));
         return;
       }
       setStatus(t('profileGoogleSignedIn'));
     }catch(signInError){
-      if(['auth/popup-closed-by-user','auth/cancelled-popup-request'].includes(signInError.code)) return;
       console.error('Google orqali kirib boʻlmadi.',signInError);
-      error.textContent=['auth/unauthorized-domain','auth/operation-not-supported-in-this-environment'].includes(signInError.code)
-        ? t('profileGoogleDomain')
-        : signInError.code==='auth/api-key-not-valid.-please-pass-a-valid-api-key'
-          ? t('profileGoogleInvalidKey')
-        : signInError.code==='auth/operation-not-allowed'
-          ? t('profileGoogleProviderDisabled')
-          : t('profileGoogleFailed');
-    }finally{
-      button.disabled=false;
-      buttonLabel.textContent=t('profileGoogleLogin');
+      setStatus(t('profileGoogleFailed'));
+      showGoogleError(googleAuthErrorMessage(signInError));
+    }
+  }
+
+  function signInWithGoogle(){
+    const error=dialog.querySelector('.profile-error');
+    error.textContent='';
+    if(!firebaseAuth||!window.google?.accounts?.id){
+      error.textContent=t('profileGoogleUnavailable');
+      return;
+    }
+    dialog.close();
+    setStatus(t('profileGoogleSigningIn'));
+    try{
+      if(!googleOneTapInitialized){
+        window.google.accounts.id.initialize({
+          client_id:googleClientId,
+          callback:handleGoogleCredential,
+          auto_select:false,
+          cancel_on_tap_outside:true,
+          context:'signin',
+          itp_support:true
+        });
+        googleOneTapInitialized=true;
+      }
+      window.google.accounts.id.prompt(notification=>{
+        if(notification.isSkippedMoment()){
+          console.warn('Google One Tap koʻrsatilmagan.');
+          setStatus(t('profileGoogleFailed'));
+          showGoogleError(t('profileGooglePromptUnavailable'));
+        }
+      });
+    }catch(promptError){
+      console.error('Google One Tap ochilmadi.',promptError);
+      setStatus(t('profileGoogleFailed'));
+      showGoogleError(t('profileGoogleFailed'));
     }
   }
 
