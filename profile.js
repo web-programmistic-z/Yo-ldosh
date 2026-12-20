@@ -291,10 +291,33 @@
     }
   }
 
+  async function signInWithGoogleRedirect(){
+    const error=dialog.querySelector('.profile-error');
+    error.textContent='';
+    setStatus(t('profileGoogleSigningIn'));
+    try{
+      const provider=new window.firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({prompt:'select_account'});
+      await firebaseAuth.signInWithRedirect(provider);
+    }catch(signInError){
+      console.error('Google orqali kirib boʻlmadi.',signInError);
+      setStatus(t('profileGoogleFailed'));
+      showGoogleError(googleAuthErrorMessage(signInError));
+    }
+  }
+
   function signInWithGoogle(){
     const error=dialog.querySelector('.profile-error');
     error.textContent='';
-    if(!firebaseAuth||!window.google?.accounts?.id){
+    if(!firebaseAuth){
+      error.textContent=t('profileGoogleUnavailable');
+      return;
+    }
+    if(window.matchMedia('(max-width: 760px)').matches){
+      signInWithGoogleRedirect();
+      return;
+    }
+    if(!window.google?.accounts?.id){
       error.textContent=t('profileGoogleUnavailable');
       return;
     }
@@ -538,6 +561,18 @@
   buttons.forEach(button=>button.addEventListener('click',openDialog));
   renderButton();
   if(firebaseAuth){
+    firebaseAuth.getRedirectResult().then(async result=>{
+      if(!result?.user) return;
+      if(!applyGoogleProfile(result.user)){
+        setStatus(t('profileGoogleNameMissing'));
+        showGoogleError(t('profileGoogleNameMissing'));
+        return;
+      }
+      await countGoogleSignIn();
+      setStatus(t('profileGoogleSignedIn'));
+    }).catch(error=>{
+      console.error('Google qayta yoʻnaltirish natijasini oʻqib boʻlmadi.',error);
+    });
     firebaseAuth.onAuthStateChanged(user=>{
       if(!user||profile?.googleUid===user.uid) return;
       if(!applyGoogleProfile(user)){
