@@ -232,6 +232,23 @@
     }
   }
 
+  async function decrementGoogleSignIn(){
+    if(!firebaseFirestore) return;
+    try{
+      await firebaseFirestore.runTransaction(async transaction=>{
+        const reference=firebaseFirestore.collection('analytics').doc('googleSignIns');
+        const snapshot=await transaction.get(reference);
+        const currentCount=Math.max(0,Number(snapshot.data()?.count)||0);
+        transaction.set(reference,{
+          count:Math.max(0,currentCount-1),
+          updatedAt:window.firebase.firestore.FieldValue.serverTimestamp()
+        },{merge:true});
+      });
+    }catch(error){
+      console.error('Google kirishlar sonini kamaytirib boʻlmadi.',error);
+    }
+  }
+
   function listenForGoogleSignInCount(){
     if(!firebaseFirestore||googleSignInCountListenerInitialized) return;
     googleSignInCountListenerInitialized=true;
@@ -297,7 +314,6 @@
     setStatus(t('profileGoogleSigningIn'));
     try{
       const provider=new window.firebase.auth.GoogleAuthProvider();
-      provider.setCustomParameters({prompt:'select_account'});
       await firebaseAuth.signInWithRedirect(provider);
     }catch(signInError){
       console.error('Google orqali kirib boʻlmadi.',signInError);
