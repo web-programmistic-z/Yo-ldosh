@@ -22,7 +22,9 @@
   let photoProcessing=false;
   let photoProcessId=0;
   let firebaseAuth=null;
+  let firebaseFirestore=null;
   let googleOneTapInitialized=false;
+  let googleSignInCountListenerInitialized=false;
 
   if(window.firebase?.apps){
     try{
@@ -30,6 +32,7 @@
         ? window.firebase.app()
         : window.firebase.initializeApp(firebaseConfig);
       firebaseAuth=app.auth();
+      if(window.firebase.firestore) firebaseFirestore=window.firebase.firestore();
     }catch(error){
       console.error('Firebase Authentication ishga tushmadi.',error);
     }
@@ -125,6 +128,7 @@
       +'<button type="button" class="profile-close" aria-label="'+t('close')+'">×</button>'
       +'<h2 id="profileTitle">'+t('profileTitle')+'</h2>'
       +'<p>'+t('profileDescription')+'</p>'
+      +'<div class="profile-google-count">'+t('profileGoogleSignInCount')+': <strong>0</strong></div>'
       +'<form class="profile-form">'
       +'<div class="profile-preview" aria-hidden="true"><i class="fa-solid fa-user"></i></div>'
       +'<input class="profile-photo-input" id="profilePhoto" type="file" accept="image/jpeg,image/png,image/webp">'
@@ -210,6 +214,34 @@
     return t('profileGoogleFailed');
   }
 
+  function updateGoogleSignInCount(count){
+    if(!dialog) return;
+    const value=dialog.querySelector('.profile-google-count strong');
+    if(value) value.textContent=Number.isFinite(count)?String(count):'0';
+  }
+
+  async function countGoogleSignIn(){
+    if(!firebaseFirestore) return;
+    try{
+      await firebaseFirestore.collection('analytics').doc('googleSignIns').set({
+        count:window.firebase.firestore.FieldValue.increment(1),
+        updatedAt:window.firebase.firestore.FieldValue.serverTimestamp()
+      },{merge:true});
+    }catch(error){
+      console.error('Google kirishlar sonini saqlab boʻlmadi.',error);
+    }
+  }
+
+  function listenForGoogleSignInCount(){
+    if(!firebaseFirestore||googleSignInCountListenerInitialized) return;
+    googleSignInCountListenerInitialized=true;
+    firebaseFirestore.collection('analytics').doc('googleSignIns').onSnapshot(snapshot=>{
+      updateGoogleSignInCount(snapshot.data()?.count||0);
+    },error=>{
+      console.warn('Google kirishlar sonini o‘qib boʻlmadi.',error);
+    });
+  }
+
   async function handleGoogleCredential(response){
     try{
       if(!response?.credential){
@@ -224,6 +256,7 @@
         showGoogleError(t('profileGoogleNameMissing'));
         return;
       }
+      await countGoogleSignIn();
       setStatus(t('profileGoogleSignedIn'));
       if(dialog?.open) dialog.close();
     }catch(signInError){
@@ -319,6 +352,7 @@
 
   function openDialog(){
     if(!dialog) createDialog();
+    listenForGoogleSignInCount();
     selectedPhoto=null;
     selectedAvatar=avatarIndexFromPhoto(profile?.photo);
     photoProcessing=false;
@@ -512,3 +546,5 @@
     });
   }
 })();
+
+
