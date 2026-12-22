@@ -1,0 +1,15 @@
+# Oson Til
+
+Oson Til - arab, ingliz, rus va o‘zbek tillarini interaktiv mashqlar, lug‘at, testlar, XP, streak va kundalik maqsadlar orqali o‘rgatuvchi onlayn ta’lim platformasi.
+
+## Asosiy imkoniyatlar
+- Arab, ingliz, rus va o‘zbek tillari
+- 3 ta asosiy bo‘lim: Salomlashish, Alifbo, Oddiy gaplar
+- Har bo‘limda ketma-ket darslar
+- Lug‘at va tovushli talaffuz
+- Interaktiv testlar
+- Hayot, streak, XP va kundalik maqsad
+- Oq, kulrang va qora mavzular
+
+## Rasmiy sayt
+https://osontil.vercel.app/

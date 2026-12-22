@@ -1,0 +1,17 @@
+{
+  "name": "Oson Til",
+  "short_name": "Oson Til",
+  "description": "Arab, ingliz, rus va o‘zbek tillarini o‘rganish platformasi",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f7f5",
+  "theme_color": "#58cc02",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
