@@ -697,15 +697,23 @@
 
 @media (max-width: 480px) {
   .puzzle-game-heading {
-    gap: 8px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .puzzle-game-heading > div:not(.puzzle-level-badge) {
+    order: 1;
   }
 
   .puzzle-game-heading p {
-    max-width: 230px;
+    max-width: none;
     font-size: 12px;
   }
 
   .puzzle-level-badge {
+    align-self: flex-end;
+    order: 0;
     padding: 7px 10px;
     font-size: 11px;
   }

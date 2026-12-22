@@ -1092,11 +1092,7 @@ function App() {
               className={`nav-item puzzle-menu-item ${activeTab === 'puzzle' ? 'active' : ''}`}
               onClick={() => setActiveTab('puzzle')}
             >
-              <i
-                className="fa-solid fa-puzzle-piece fa-fade"
-                style={{ color: 'rgb(72, 173, 13)' }}
-                aria-hidden="true"
-              />
+              <FlatIcon name="puzzle" />
               <span>Puzzle</span>
             </button>
           </div>
@@ -1181,11 +1177,7 @@ function App() {
               onClick={() => setActiveTab('puzzle')}
               aria-label="Puzzle o‘yinini ochish"
             >
-              <i
-                className="fa-solid fa-puzzle-piece fa-fade"
-                style={{ color: 'rgb(72, 173, 13)' }}
-                aria-hidden="true"
-              />
+              <FlatIcon name="puzzle" />
             </button>
             <button
               type="button"

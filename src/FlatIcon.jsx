@@ -94,6 +94,11 @@ const flatIconArt = {
       <path d="M14 8l4 4-4 4M8 12h10" fill="none" stroke="#fb7185" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" />
     </>
   ),
+  puzzle: (
+    <>
+      <path d="M9 3H5a2 2 0 0 0-2 2v4h2.2a2.8 2.8 0 1 1 0 5.6H3V18a2 2 0 0 0 2 2h4v-2.2a2.8 2.8 0 1 1 5.6 0V20H18a2 2 0 0 0 2-2v-4h-2.2a2.8 2.8 0 1 1 0-5.6H20V5a2 2 0 0 0-2-2h-3.4v2.2a2.8 2.8 0 1 1-5.6 0z" fill="#48ad0d" />
+    </>
+  ),
   audio: (
     <>
       <path fill="#60a5fa" d="M3 9v6h4l5 4V5L7 9z" />
