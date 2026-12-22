@@ -3648,10 +3648,19 @@ body {
   color: #fb7185;
   font-size: 18px;
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .profile-logout strong {
   margin-left: 8px;
+}
+
+.profile-logout .flat-icon {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
 }
 
 .profile-logout:hover {
