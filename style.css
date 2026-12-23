@@ -1138,3 +1138,34 @@ footer a {
 }
 
 
+.tg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 28px;
+  background: linear-gradient(135deg, #2AABEE, #229ED9);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(34, 158, 217, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tg-btn i {
+  font-size: 22px;
+}
+
+/* Sichqoncha borganda */
+.tg-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(34, 158, 217, 0.45);
+}
+
+/* Bosilganda */
+.tg-btn:active {
+  transform: translateY(0);
+}
+

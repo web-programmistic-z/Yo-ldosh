@@ -33,6 +33,17 @@
 <p>Xaritani koʻrish uchun JavaScript yoqilgan boʻlishi kerak.</p>
 </main></noscript>
 
+<!-- Popover (JS siz) -->
+<button popovertarget="info">Ma'lumot</button>
+<div id="info" popover>Bu JS siz ochiladigan oyna!</div>
+
+<!-- Dialog (Modal) -->
+<button onclick="oyna.showModal()">Modalni ochish</button>
+<dialog id="oyna">
+  <p>Salom! Esc tugmasi bilan ham yopiladi.</p>
+  <button onclick="oyna.close()">Yopish</button>
+</dialog>
+
 <div id="preloader" class="preloader" aria-hidden="true">
   <div class="logo-wrapper">
     <div class="logo-center"><i class="fa-sharp fa-solid fa-earth-oceania"></i></div>
@@ -139,7 +150,7 @@ setTimeout(() => {
     </div>
     <p data-i18n="aboutDescription">YÖldosh xaritada kundalik hayot uchun kerakli joylarni topishga yordam beradi.</p>
     <h3>Nega YÖldosh? <small>1.0.versiyada</small></h3>
-    <p class="about-version-note"><span class="version-sparkle" aria-hidden="true">✦</span><span class="version-copy">Tez orada — YÖldosh 1.1-versiyasi!</span><span class="version-badge">1.1</span></p>
+    <p class="about-version-note"><span class="version-sparkle" aria-hidden="true">✦</span><span class="version-copy">Tez orada — YÖldosh 1.1-versiyasi! 26-Dekabr </span><span class="version-badge">1.1</span></p>
     <ul class="about-reasons">
       <li>Bepul va reklamasiz</li>
       <li>Hisobsiz va kuzatuvsiz</li>
@@ -155,7 +166,13 @@ setTimeout(() => {
       <li data-i18n="helpShare">“Ulashish” xaritaning joriy havolasini nusxalaydi.</li>
     </ol>
     <p class="about-credit" data-i18n="aboutCredit">Xarita maʼlumotlari OpenStreetMap hissadorlaridan olinadi.</p>
-    <p class="about-credit"><a href="https://t.me/Yoldosh_uzz" target="_blank" rel="noopener"><i class="fa-brands fa-telegram" aria-hidden="true"></i> <span data-i18n="telegramChannel">Telegram kanalimiz</span></a></p>
+    <p>Xato topdingizmi?  Bizga yozing ⬇️  yoki  <strong>Sayt Yangiliklari  telegram kanalda.</strong>
+
+Aloqa uchun havola kanal profilining tavsifida (bio) joylashgan.    </p>
+    <a href="https://t.me/Yoldosh_uzz" target="_blank" class="tg-btn">
+  <i class="fa-brands fa-telegram"></i>
+  Telegram kanalimiz
+</a>
     <p class="about-credit" >YÖldosh loyihasi <a href="https://github.com/web-programmistic-z" target="_blank" rel="noopener">Zizu</a> tomonidan ishlab chiqilgan.</p>
   </div>
 </dialog>
