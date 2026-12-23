@@ -1,0 +1,5 @@
+# YÖldosh
+
+> Toshkent va Oʻzbekiston uchun bepul xarita sayti: jamoat hojatxonalari, ichimlik suvi, oʻyin maydonchalari, zaryad stansiyalari, yoqilgʻi quyish shoxobchalari, dorixonalar, bankomatlar va boshqa kichik joylar. Ma'lumotlar OpenStreetMap asosida. Oʻzbek, rus va ingliz tillarida.
+
+- [YÖldosh xaritasi](https://yoldosh-uz.vercel.app/): asosiy sahifa, kategoriyalar boʻyicha joylarni qidirish

@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YÖldosh — Toshkent va O‘zbekiston jamoat hojatxonalari, ichimlik suvi va kerakli joylar xaritasi</title>
+<meta name="description" content="Jamoat hojatxonalari, ichimlik suvi, oʻyin maydonchalari va boshqa kichik joylarni toping. Bepul, roʻyxatdan oʻtmasdan, OpenStreetMap asosida.">
+<link rel="canonical" href="https://yoldosh-uz.vercel.app/">
+<meta name="robots" content="index, follow">
+<meta name="msvalidate.01" content="1D2C5E4F8E94EE628A9EEE72B05AE219">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="YÖldosh">
+<meta property="og:title" content="YÖldosh — kichik, lekin kerakli joylar bitta xaritada">
+<meta property="og:description" content="Toshkentda jamoat hojatxonalari, ichimlik suvi, oʻyin maydonchalari, zaryad stansiyalari va boshqa kichik joylarni xaritada toping. Bepul.">
+<meta property="og:url" content="https://yoldosh-uz.vercel.app/">
+<meta property="og:image" content="https://yoldosh-uz.vercel.app/logo.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://yoldosh-uz.vercel.app/logo.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="mobile.css">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+<link rel="apple-touch-icon" href="/logo.png" />
+</head>
+<body>
+<noscript><main>
+<h2>YÖldosh haqida</h2>
+<p>YÖldosh — Toshkent va Oʻzbekiston uchun bepul xarita sayti. Unda jamoat hojatxonalari, ichimlik suvi, oʻyin maydonchalari, zaryad stansiyalari, yoqilgʻi quyish shoxobchalari, dorixonalar, bankomatlar va boshqa kerakli joylar koʻrsatiladi.</p>
+<p>Xaritani koʻrish uchun JavaScript yoqilgan boʻlishi kerak.</p>
+</main></noscript>
+
+<div id="preloader" class="preloader" aria-hidden="true">
+  <div class="logo-wrapper">
+    <div class="logo-center"><i class="fa-sharp fa-solid fa-earth-oceania"></i></div>
+    <div class="orbit">
+      <span class="rect rect-1"></span>
+      <span class="rect rect-2"></span> 
+      <span class="rect rect-3"></span>
+    </div>
+  </div>
+  <div class="preloader-badge">YÖldosh by Zizu</div>
+</div>
+<script>
+(() => {
+  const preloader = document.getElementById('preloader');
+  if (!preloader) return;
+  const key = 'yoldosh_preloader_seen';
+  try {
+    if (sessionStorage.getItem(key) === '1') { preloader.remove(); return; }
+    sessionStorage.setItem(key, '1');
+  } catch {}
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      preloader.classList.add('is-done');
+      setTimeout(() => preloader.remove(), 550);
+    }, 2000);
+  });
+})();
+</script>
+<script>
+setTimeout(() => {
+  const mapElement = document.getElementById('map');
+  if (typeof window.L === 'undefined' || !mapElement?.classList.contains('leaflet-container')) {
+    const status = document.getElementById('status');
+    if (status) status.textContent = 'Xaritani yuklab bo‘lmadi. Sahifani yangilang yoki tarmoqqa ulanib tekshiring.';
+  }
+}, 5000);
+</script>
+
+<nav class="sidebar">
+  <div class="head">
+    <h1>YÖldosh<small><span data-i18n="tagline">Kichik, lekin kerakli joylar bitta xaritada</span></small></h1>
+    <button type="button" class="profile-btn profile-btn-mobile" aria-label="Profilni tahrirlash" title="Profilni tahrirlash">
+      <i class="fa-solid fa-user" aria-hidden="true"></i>
+    </button>
+    <button type="button" id="panelBtn" class="panel-btn" title="Panelni yig‘ish" aria-label="Panelni yopish / ochish" aria-expanded="true">
+      <i class="fa-solid fa-angles-up"></i>
+    </button>
+  </div>
+
+  <form id="sf">
+    <input id="q" data-i18n-ph="search_ph" placeholder="Shahar yoki manzil qidiring…" aria-label="Qidiruv">
+  </form>
+
+  <div class="actions">
+    <button id="loc" type="button" data-i18n-title="loc_t"><i class="fa-solid fa-street-view fa-fade" style="color:rgb(234,9,9);"></i> <span data-i18n="me">Men</span></button>
+    <button id="share" type="button" data-i18n-title="share_t"><i class="fa-solid fa-link fa-fade" style="color:rgb(234,9,9);"></i> <span data-i18n="share">Ulashish</span></button>
+    <button id="add" type="button" data-i18n-title="add_t"><i class="fa-solid fa-plus fa-jello" style="color:rgb(234,9,9);"></i> <span data-i18n="add">Joy qoʻshish</span></button>
+  </div>
+
+  <h2 data-i18n="presets">Tayyor toʻplamlar</h2>
+  <div class="chips" id="presets"></div>
+
+  <h2 data-i18n="cats">Kategoriyalar</h2>
+  <div class="chips" id="cats"></div>
+
+  <div id="status" data-i18n="status0">Xaritani siljiting — nuqtalar avtomatik yuklanadi.</div>
+  <section class="category-health" aria-live="polite">
+    <h2 data-i18n="categoryIssuesTitle">Kategoriyalar holati</h2>
+    <div id="categoryIssues">Kategoriyalar tanlanganda tekshiriladi.</div>
+  </section>
+
+  <footer id="foot">Xarita maʼlumotlari © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap hissadorlari</a> (ODbL). Kafe, notarius va zaryad stansiyalari maʼlumotlari <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> orqali olinadi. Xato yoki yetishmayotgan joy? <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Xaritani tuzating</a>. Reklamasiz, hisobsiz, kuzatuvsiz.</footer>
+</nav>
+
+<div id="map"></div>
+
+<div class="maptools">
+  <div class="lang" id="lang">
+    <button type="button" id="langBtn" class="lang-btn" aria-haspopup="true" aria-expanded="false" data-tooltip="Til / Language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24" width="24" fill="#48752C"><path d="M12,22l-1-3H4q-0.82,0-1.41-0.59T2,17V4Q2,3.17 2.59,2.59T4,2h6l0.88,3H20q0.88,0 1.44,0.56T22,7V20q0,0.82-0.56,1.41T20,22H12ZM7.15,14.6q1.72,0 2.84-1.11q1.11-1.11 1.11-2.89q0-0.2-0.01-0.36T11.03,9.9H7.08v1.55H9.3q-0.2,0.7-0.76,1.09T7.18,12.93q-0.98,0-1.68-0.7q-0.7-0.7-0.7-1.72T5.5,8.77t1.68-0.7q0.45,0 0.85,0.16T8.75,8.73L9.98,7.55Q9.45,7 8.71,6.7T7.15,6.4q-1.67,0-2.86,1.19T3.1,10.5t1.19,2.91T7.15,14.6Z"/></svg>
+      <i class="fa-solid fa-chevron-down lang-arrow"></i>
+    </button>
+    <ul class="lang-menu" id="langMenu" role="menu" hidden>
+      <li role="menuitem" data-lang="ru">Рус</li>
+      <li role="menuitem" data-lang="en">Eng</li>
+      <li role="menuitem" data-lang="uz">O'zb</li>
+      <li role="menuitem" data-lang="tr">Özbekça (Yangi)</li>
+    </ul>
+  </div>
+  <button type="button" id="aboutBtn" class="about-btn" data-i18n-title="aboutTitle" aria-haspopup="dialog" aria-controls="aboutDialog">
+    <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+    <span class="visually-hidden" data-i18n="aboutTitle">YÖldosh haqida</span>
+  </button>
+  <button type="button" class="profile-btn profile-btn-desktop" aria-label="Profilni tahrirlash" title="Profilni tahrirlash">
+    <i class="fa-solid fa-user" aria-hidden="true"></i>
+  </button>
+</div>
+
+<dialog id="aboutDialog" class="about-dialog" aria-labelledby="aboutTitle">
+  <div class="about-content">
+    <div class="about-header">
+      <div><p class="about-brand">YÖldosh</p><h2 id="aboutTitle" data-i18n="aboutTitle">YÖldosh haqida</h2></div>
+      <button type="button" id="aboutClose" class="about-close"><span aria-hidden="true">×</span><span class="visually-hidden" data-i18n="close">Yopish</span></button>
+    </div>
+    <p data-i18n="aboutDescription">YÖldosh xaritada kundalik hayot uchun kerakli joylarni topishga yordam beradi.</p>
+    <h3>Nega YÖldosh? <small>1.0.versiyada</small></h3>
+    <p class="about-version-note"><span class="version-sparkle" aria-hidden="true">✦</span><span class="version-copy">Tez orada — YÖldosh 1.1-versiyasi!</span><span class="version-badge">1.1</span></p>
+    <ul class="about-reasons">
+      <li>Bepul va reklamasiz</li>
+      <li>Hisobsiz va kuzatuvsiz</li>
+      <li>OpenStreetMap asosida</li>
+      <li>Kichik, lekin kerakli joylar bitta xaritada</li>
+    </ul>
+    <h3 data-i18n="howTitle">Qanday foydalaniladi?</h3>
+    <ol class="about-steps">
+      <li data-i18n="helpSearch">Shahar yoki manzilni qidiruvga yozing va Enter (↵) bosing.</li>
+      <li><span data-i18n="helpCategories">Kategoriya yoki tayyor toʻplamni tanlab, kerakli joylarni xaritada koʻring.</span><div id="aboutCategories" class="about-category-grid"></div></li>
+      <li data-i18n="helpLocation">“Men” tugmasini bosing va brauzerda joylashuvga ruxsat bering — xarita hozirgi joylashuvingizni ko‘rsatadi.</li>
+      <li data-i18n="helpAdd">“Joy qoʻshish” uchun avval kategoriya tanlang, keyin xaritadagi joyni bosing.</li>
+      <li data-i18n="helpShare">“Ulashish” xaritaning joriy havolasini nusxalaydi.</li>
+    </ol>
+    <p class="about-credit" data-i18n="aboutCredit">Xarita maʼlumotlari OpenStreetMap hissadorlaridan olinadi.</p>
+    <p class="about-credit"><a href="https://t.me/Yoldosh_uzz" target="_blank" rel="noopener"><i class="fa-brands fa-telegram" aria-hidden="true"></i> <span data-i18n="telegramChannel">Telegram kanalimiz</span></a></p>
+    <p class="about-credit" >YÖldosh loyihasi <a href="https://github.com/web-programmistic-z" target="_blank" rel="noopener">Zizu</a> tomonidan ishlab chiqilgan.</p>
+  </div>
+</dialog>
+
+<script defer src="joylar.js"></script>
+<script defer src="script.js"></script>
+<script defer src="tarjima.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
+<script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
+<script defer src="https://accounts.google.com/gsi/client"></script>
+<script defer src="profile.js"></script>
+<script>
+(() => {
+  const btn = document.getElementById('panelBtn');
+  btn.addEventListener('click', () => {
+    const closed = document.body.classList.toggle('panel-closed');
+    btn.setAttribute('aria-expanded', !closed);
+    btn.title = closed ? 'Panelni ochish' : 'Panelni yig‘ish';
+    setTimeout(() => {
+      if (typeof map !== 'undefined' && map?.invalidateSize) map.invalidateSize();
+    }, 1050);
+  });
+
+  const aboutBtn = document.getElementById('aboutBtn');
+  const aboutDialog = document.getElementById('aboutDialog');
+  document.getElementById('aboutClose').addEventListener('click', () => aboutDialog.close());
+  aboutBtn.addEventListener('click', () => aboutDialog.showModal());
+  aboutDialog.addEventListener('click', e => { if (e.target === aboutDialog) aboutDialog.close(); });
+})();
+
+// Telefon versiyasi: sarlavha ustida vertikal tortib sahifani yangilash
+(() => {
+  if (!window.matchMedia('(max-width: 760px)').matches) return;
+
+  const indicator = document.createElement('div');
+  indicator.className = 'pull-to-refresh';
+  indicator.setAttribute('aria-hidden', 'true');
+  indicator.innerHTML = '<i class="fa-solid fa-arrows-rotate"></i>';
+  document.body.appendChild(indicator);
+
+  let startX = 0;
+  let startY = 0;
+  let pullDistance = 0;
+  let tracking = false;
+
+  const resetIndicator = () => {
+    tracking = false;
+    pullDistance = 0;
+    indicator.classList.remove('visible');
+    indicator.style.transform = 'translate(-50%, -58px) rotate(0deg)';
+  };
+
+  document.addEventListener('touchstart', event => {
+    if (!event.target.closest('.sidebar .head')) return;
+    if (window.scrollY > 0) return;
+    const touch = event.touches[0];
+    if (!touch) return;
+    startX = touch.clientX;
+    startY = touch.clientY;
+    pullDistance = 0;
+    tracking = true;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', event => {
+    if (!tracking) return;
+    const touch = event.touches[0];
+    if (!touch) return;
+    const deltaX = touch.clientX - startX;
+    const deltaY = startY - touch.clientY;
+    if (Math.abs(deltaX) > Math.abs(deltaY)) { resetIndicator(); return; }
+    pullDistance = Math.abs(deltaY);
+    if (pullDistance === 0) return;
+
+    const shownDistance = Math.min(pullDistance * 0.75, 86);
+    indicator.classList.add('visible');
+    indicator.style.transform = `translate(-50%, ${-58 + shownDistance}px) rotate(${shownDistance * 2.5}deg)`;
+  }, { passive: true });
+
+  document.addEventListener('touchend', () => {
+    if (!tracking) return;
+    if (pullDistance >= 72) {
+      indicator.classList.add('visible');
+      indicator.style.transform = 'translate(-50%, 24px) rotate(720deg)';
+      setTimeout(() => location.reload(), 180);
+    } else {
+      resetIndicator();
+    }
+  }, { passive: true });
+
+  document.addEventListener('touchcancel', resetIndicator, { passive: true });
+})();
+</script>
+</body>
+</html>
