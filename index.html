@@ -61,6 +61,15 @@
   });
 })();
 </script>
+<script>
+setTimeout(() => {
+  const mapElement = document.getElementById('map');
+  if (typeof window.L === 'undefined' || !mapElement?.classList.contains('leaflet-container')) {
+    const status = document.getElementById('status');
+    if (status) status.textContent = 'Xaritani yuklab bo‘lmadi. Sahifani yangilang yoki tarmoqqa ulanib tekshiring.';
+  }
+}, 5000);
+</script>
 
 <nav class="sidebar">
   <div class="head">
@@ -151,9 +160,9 @@
   </div>
 </dialog>
 
-<script defer src="tarjima.js"></script>
 <script defer src="joylar.js"></script>
 <script defer src="script.js"></script>
+<script defer src="tarjima.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
