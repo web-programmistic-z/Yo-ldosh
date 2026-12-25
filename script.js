@@ -101,9 +101,11 @@ window.setMarkerClustering = function(enabled){
       : L.layerGroup();
   }
   syncLayers();
-  for(const k of Object.keys(store)){
-    if(store[k]) buildCat(k);
-  }
+  requestAnimationFrame(()=>{
+    for(const k of Object.keys(store)){
+      if(store[k] && active.has(k)) buildCat(k);
+    }
+  });
   try{ localStorage.setItem('settings_clusters', enabled?'on':'off'); }catch{}
 };
 function syncLayers(){

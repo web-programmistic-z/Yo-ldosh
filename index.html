@@ -21,8 +21,8 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
-<link rel="stylesheet" href="style.css?v=1.1">
-<link rel="stylesheet" href="mobile.css?v=1.1">
+<link rel="stylesheet" href="style.css?v=1.4">
+<link rel="stylesheet" href="mobile.css?v=1.7">
 <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
 <link rel="apple-touch-icon" href="/logo.png" />
 </head>
@@ -81,9 +81,6 @@ setTimeout(() => {
     <button type="button" id="settingsBtn" class="settings-btn" aria-label="Sozlamalar" title="Sozlamalar">
       <i class="fa-solid fa-gear" aria-hidden="true"></i>
     </button>
-    <button type="button" id="panelBtn" class="panel-btn" title="Panelni yig‘ish" aria-label="Panelni yopish / ochish" aria-expanded="true">
-      <i class="fa-solid fa-angles-up"></i>
-    </button>
   </div>
 
   <form id="sf">
@@ -110,6 +107,10 @@ setTimeout(() => {
 
   <footer id="foot">Xarita maʼlumotlari © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap hissadorlari</a> (ODbL). Kafe, notarius va zaryad stansiyalari maʼlumotlari <a href="https://www.geoapify.com/" target="_blank" rel="noopener">Geoapify</a> orqali olinadi. Xato yoki yetishmayotgan joy? <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Xaritani tuzating</a>. Reklamasiz, hisobsiz, kuzatuvsiz.</footer>
 </nav>
+
+<button type="button" id="panelBtn" class="panel-btn" title="Panelni yig‘ish" aria-label="Panelni yopish / ochish" aria-expanded="true">
+  <i class="fa-solid fa-chevron-up" aria-hidden="true"></i>
+</button>
 
 <div id="map"></div>
 
@@ -217,9 +218,9 @@ Aloqa uchun havola kanal profilining tavsifida (bio) joylashgan.    </p>
     <section class="settings-section">
       <h3 data-settings-i18n="mapSettings">Xarita sozlamalari</h3>
       <button type="button" class="settings-row" data-setting="mapType"><span data-settings-i18n="mapType">🗺️ Xarita turi</span><strong data-settings-i18n="standard">Standart ›</strong></button>
-      <button type="button" class="settings-row" data-setting="languageMap"><span><i class="fa-solid fa-language" style="color: rgb(72,173,13);"></i> <span data-settings-i18n="languageMap">Xaritadagi til tugmasi</span></span><strong class="settings-switch is-on" aria-label="Yoqilgan">●</strong></button>
-      <button type="button" class="settings-row" data-setting="clusters"><span><i class="fa-solid fa-location-dot" style="color: rgb(255, 0, 0);"></i> <span data-settings-i18n="clusters">Markerlani guruhlash</span></span><strong class="settings-switch is-on" aria-label="Yoqilgan">●</strong></button>
-      <button type="button" class="settings-row" data-setting="autoLoad"><span><i class="fa-solid fa-street-view" style="color: rgb(255, 0, 0);"></i> <span data-settings-i18n="autoLoad">Joylashuvni avtomatik aniqlash</span></span><strong class="settings-switch is-on" aria-label="Yoqilgan">●</strong></button>
+      <button type="button" class="settings-row" data-setting="languageMap"><span><i class="fa-solid fa-language" style="color: rgb(72,173,13);"></i> <span data-settings-i18n="languageMap">Xaritadagi til tugmasi</span></span><strong class="settings-switch is-on" role="switch" aria-label="Yoqilgan" aria-checked="true"></strong></button>
+      <button type="button" class="settings-row" data-setting="clusters"><span><i class="fa-solid fa-location-dot" style="color: rgb(255, 0, 0);"></i> <span data-settings-i18n="clusters">Markerlani guruhlash</span></span><strong class="settings-switch is-on" role="switch" aria-label="Yoqilgan" aria-checked="true"></strong></button>
+      <button type="button" class="settings-row" data-setting="autoLoad"><span><i class="fa-solid fa-street-view" style="color: rgb(255, 0, 0);"></i> <span data-settings-i18n="autoLoad">Joylashuvni avtomatik aniqlash</span></span><strong class="settings-switch is-on" role="switch" aria-label="Yoqilgan" aria-checked="true"></strong></button>
     </section>
 
     <section class="settings-section">
@@ -254,7 +255,7 @@ Aloqa uchun havola kanal profilining tavsifida (bio) joylashgan.    </p>
 
 <script defer src="joylar.js"></script>
 <script defer src="tarjima.js"></script>
-<script defer src="script.js"></script>
+<script defer src="script.js?v=1.2"></script>
 <script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
@@ -419,10 +420,15 @@ Aloqa uchun havola kanal profilining tavsifida (bio) joylashgan.    </p>
     if(switchEl){
       const saved=localStorage.getItem(key)!=='off';
       switchEl.classList.toggle('is-on',saved);
-      switchEl.textContent=saved?'●':'○';
+      switchEl.textContent='';
+      switchEl.setAttribute('role','switch');
+      switchEl.setAttribute('aria-checked',saved?'true':'false');
+      switchEl.setAttribute('aria-label',saved?'Yoqilgan':'Oʻchirilgan');
       button.addEventListener('click',()=>{
         const on=switchEl.classList.toggle('is-on');
-        switchEl.textContent=on?'●':'○';
+        switchEl.textContent='';
+        switchEl.setAttribute('aria-checked',on?'true':'false');
+        switchEl.setAttribute('aria-label',on?'Yoqilgan':'Oʻchirilgan');
         try{ localStorage.setItem(key,on?'on':'off'); }catch{}
         if(button.dataset.setting==='clusters' && typeof window.setMarkerClustering==='function'){
           window.setMarkerClustering(on);
@@ -433,7 +439,14 @@ Aloqa uchun havola kanal profilining tavsifida (bio) joylashgan.    </p>
         }
         if(button.dataset.setting==='languageMap'){
           const langControl=document.querySelector('.lang');
-          if(langControl) langControl.hidden=!on;
+          if(langControl){
+            langControl.hidden=!on;
+            const langMenu=langControl.querySelector('.lang-menu');
+            langControl.classList.toggle('open',false);
+            if(langMenu) langMenu.hidden=true;
+            const langBtn=langControl.querySelector('#langBtn');
+            if(langBtn) langBtn.setAttribute('aria-expanded','false');
+          }
         }
       });
     }else if(button.dataset.setting==='mapType'){
@@ -480,7 +493,15 @@ Aloqa uchun havola kanal profilining tavsifida (bio) joylashgan.    </p>
   }
   const languageMapVisible=localStorage.getItem('settings_languageMap')!=='off';
   const langControl=document.querySelector('.lang');
-  if(langControl) langControl.hidden=!languageMapVisible;
+  if(langControl){
+    langControl.hidden=!languageMapVisible;
+    if(!languageMapVisible){
+      langControl.classList.remove('open');
+      const langMenu=langControl.querySelector('.lang-menu');
+      if(langMenu) langMenu.hidden=true;
+      langControl.querySelector('#langBtn')?.setAttribute('aria-expanded','false');
+    }
+  }
   const versionRoad = document.querySelector('.version-road');
   const versionHeading = document.querySelector('.about-dialog h3 small');
   if(versionRoad){

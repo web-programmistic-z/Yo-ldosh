@@ -2,6 +2,7 @@
 @media (max-width: 760px) {
   .sidebar .head {
     position: relative;
+    z-index: auto;
     align-items: center;
     min-height: 44px;
   }
@@ -18,27 +19,23 @@
     right: 96px;
     transform: none;
   }
-  .sidebar .head .panel-btn {
-    position: absolute;
-    right: 0;
+  .panel-btn {
+    position: fixed;
+    top: calc(20px + env(safe-area-inset-top, 0px));
+    right: 20px;
+    left: auto;
+    z-index: 2001;
   }
-  .panel-closed .sidebar .head .panel-btn .mobile-panel-gear,
-  .sidebar .head .panel-btn .mobile-panel-gear {
-    transform: none;
-  }
-  .sidebar .head .panel-btn i.fa-angles-up {
-    display: inline-block;
-  }
-  .sidebar .head .panel-btn .mobile-panel-gear {
+  .panel-btn i.fa-chevron-up {
     display: inline-block;
   }
   .sidebar .head .profile-btn-mobile,
-  .sidebar .head .panel-btn {
+  .panel-btn {
     background: transparent;
     border: 0;
     box-shadow: none;
   }
-  .sidebar .head .panel-btn {
+  .panel-btn {
     display: flex;
     align-items: center;
     justify-content: center;
