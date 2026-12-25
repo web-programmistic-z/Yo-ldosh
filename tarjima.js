@@ -96,11 +96,12 @@ function applyLang(){
     el.removeAttribute('title');
   });
   const foot = document.getElementById('foot'); if(foot) foot.innerHTML = T('foot');
+  if(typeof window.applySettingsLanguage==='function') window.applySettingsLanguage(LANG);
   document.querySelectorAll('#langMenu li').forEach(li=>li.classList.toggle('on', li.dataset.lang === LANG));
   try{
-    renderChips();
-    if(Object.keys(store).length) updateStatus();
-  }catch(e){ console.warn(e); }
+    if(typeof renderChips === 'function') renderChips();
+    if(typeof store !== 'undefined' && typeof updateStatus === 'function' && Object.keys(store).length) updateStatus();
+  }catch(e){ console.warn('Til elementlarini yangilab bo‘lmadi.', e); }
 }
 
 function setMenu(open){
@@ -129,5 +130,3 @@ document.addEventListener('click', e=>{
   }
   setMenu(false);                                  // boshqa joy bosilsa menyu yopiladi
 });
-
-applyLang();

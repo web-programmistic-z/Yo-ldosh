@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+Allow: /index.html
+Allow: /yuklash.html
+Allow: /logo.png
+Allow: /favicon.png
 
 Sitemap: https://yoldosh-uz.vercel.app/sitemap.xml

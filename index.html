@@ -21,8 +21,8 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.min.css">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js"></script>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="mobile.css">
+<link rel="stylesheet" href="style.css?v=1.1">
+<link rel="stylesheet" href="mobile.css?v=1.1">
 <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
 <link rel="apple-touch-icon" href="/logo.png" />
 </head>
@@ -33,16 +33,6 @@
 <p>Xaritani koʻrish uchun JavaScript yoqilgan boʻlishi kerak.</p>
 </main></noscript>
 
-<!-- Popover (JS siz) -->
-<button popovertarget="info">Ma'lumot</button>
-<div id="info" popover>Bu JS siz ochiladigan oyna!</div>
-
-<!-- Dialog (Modal) -->
-<button onclick="oyna.showModal()">Modalni ochish</button>
-<dialog id="oyna">
-  <p>Salom! Esc tugmasi bilan ham yopiladi.</p>
-  <button onclick="oyna.close()">Yopish</button>
-</dialog>
 
 <div id="preloader" class="preloader" aria-hidden="true">
   <div class="logo-wrapper">
@@ -50,7 +40,7 @@
     <div class="orbit">
       <span class="rect rect-1"></span>
       <span class="rect rect-2"></span> 
-      <span class="rect rect-3"></span>
+      <span class="rect rect-3"></span> 
     </div>
   </div>
   <div class="preloader-badge">YÖldosh by Zizu</div>
@@ -87,6 +77,9 @@ setTimeout(() => {
     <h1>YÖldosh<small><span data-i18n="tagline">Kichik, lekin kerakli joylar bitta xaritada</span></small></h1>
     <button type="button" class="profile-btn profile-btn-mobile" aria-label="Profilni tahrirlash" title="Profilni tahrirlash">
       <i class="fa-solid fa-user" aria-hidden="true"></i>
+    </button>
+    <button type="button" id="settingsBtn" class="settings-btn" aria-label="Sozlamalar" title="Sozlamalar">
+      <i class="fa-solid fa-gear" aria-hidden="true"></i>
     </button>
     <button type="button" id="panelBtn" class="panel-btn" title="Panelni yig‘ish" aria-label="Panelni yopish / ochish" aria-expanded="true">
       <i class="fa-solid fa-angles-up"></i>
@@ -149,8 +142,15 @@ setTimeout(() => {
       <button type="button" id="aboutClose" class="about-close"><span aria-hidden="true">×</span><span class="visually-hidden" data-i18n="close">Yopish</span></button>
     </div>
     <p data-i18n="aboutDescription">YÖldosh xaritada kundalik hayot uchun kerakli joylarni topishga yordam beradi.</p>
-    <h3>Nega YÖldosh? <small>1.0.versiyada</small></h3>
-    <p class="about-version-note"><span class="version-sparkle" aria-hidden="true">✦</span><span class="version-copy">Tez orada — YÖldosh 1.1-versiyasi! 26-Dekabr </span><span class="version-badge">1.1</span></p>
+    <h3>Nega YÖldosh? <small>1.1-versiyada</small></h3>
+    <div class="version-road" role="list" aria-label="YÖldosh versiyalar yo‘li">
+      <button type="button" class="version-point is-past" role="listitem" data-version="1.0" aria-label="1.0 versiya mavjud emas" disabled><span>1.0</span></button>
+      <button type="button" class="version-point is-current" role="listitem" data-version="1.1" aria-current="step" aria-label="Hozirgi 1.1 versiya"><span>1.1</span></button>
+      <button type="button" class="version-point is-future" role="listitem" data-version="1.2" aria-label="1.2 versiya" disabled><span>1.2</span></button>
+      <button type="button" class="version-point is-future" role="listitem" data-version="1.3" aria-label="1.3 versiya" disabled><span>1.3</span></button>
+      <button type="button" class="version-point is-future" role="listitem" data-version="1.4" aria-label="1.4 versiya" disabled><span>1.4</span></button>
+      <button type="button" class="version-point is-future" role="listitem" data-version="1.5" aria-label="1.5 versiya" disabled><span>1.5</span></button>
+    </div>
     <ul class="about-reasons">
       <li>Bepul va reklamasiz</li>
       <li>Hisobsiz va kuzatuvsiz</li>
@@ -173,13 +173,88 @@ Aloqa uchun havola kanal profilining tavsifida (bio) joylashgan.    </p>
   <i class="fa-brands fa-telegram"></i>
   Telegram kanalimiz
 </a>
-    <p class="about-credit" >YÖldosh loyihasi <a href="https://github.com/web-programmistic-z" target="_blank" rel="noopener">Zizu</a> tomonidan ishlab chiqilgan.</p>
+    <p class="about-credit" >YÖldosh loyihasi <a href="https://byzizu.vercel.app/" target="_blank" rel="noopener">Zizu</a> tomonidan ishlab chiqilgan.</p>
   </div>
 </dialog>
 
+<dialog id="settingsDialog" class="settings-dialog" aria-labelledby="settingsTitle">
+  <div class="settings-shell">
+    <header class="settings-header">
+      <span class="settings-brand">⚙</span>
+      <h2 id="settingsTitle" data-settings-i18n="title">Sozlamalar</h2>
+      <button type="button" id="settingsClose" class="settings-close" aria-label="Yopish">×</button>
+    </header>
+
+    <section class="settings-section">
+      <h3 data-settings-i18n="appearance">Ko'rinish (tema)</h3>
+      <div class="settings-theme-grid" role="radiogroup" aria-label="Ko'rinish">
+        <button type="button" class="theme-choice" data-theme="blur">◻️ <span data-settings-i18n="blurWhite">Blur oq</span></button>
+        <button type="button" class="theme-choice" data-theme="purple">🟣 <span data-settings-i18n="blurDark">Blur qora</span></button>
+        <button type="button" class="theme-choice" data-theme="light">☀️ <span data-settings-i18n="white">Oq</span></button>
+        <button type="button" class="theme-choice" data-theme="dark">🌙 <span data-settings-i18n="dark">Qora</span></button>
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <h3><span data-settings-i18n="blurEffect">Shisha effekti (blur)</span><i class="settings-info" title="Orqa fonning xiralik darajasini belgilaydi" data-settings-i18n-title="blurInfo">ⓘ</i></h3>
+      <div class="settings-range-row">
+        <input id="settingsBlur" type="range" min="0" max="100" value="60" aria-label="Blur intensivligi">
+        <output id="settingsBlurValue">60%</output>
+      </div>
+      <p data-settings-i18n="blurDescription">Kamaytirsangiz oddiyroq, oshirsangiz shishasimon ko'rinish.</p>
+    </section>
+
+    <section class="settings-section">
+      <h3><span data-settings-i18n="language">Til</span><i class="settings-info" title="Sayt tilini o'zgartiradi" data-settings-i18n-title="languageInfo">ⓘ</i></h3>
+      <div class="settings-language">
+        <button type="button" data-settings-lang="uz">● O'zbekcha</button>
+        <button type="button" data-settings-lang="tr">● Özbekça (Yangi)</button>
+        <button type="button" data-settings-lang="ru">Русский</button>
+        <button type="button" data-settings-lang="en">English</button>
+      </div>
+    </section>
+
+    <section class="settings-section">
+      <h3 data-settings-i18n="mapSettings">Xarita sozlamalari</h3>
+      <button type="button" class="settings-row" data-setting="mapType"><span data-settings-i18n="mapType">🗺️ Xarita turi</span><strong data-settings-i18n="standard">Standart ›</strong></button>
+      <button type="button" class="settings-row" data-setting="languageMap"><span><i class="fa-solid fa-language" style="color: rgb(72,173,13);"></i> <span data-settings-i18n="languageMap">Xaritadagi til tugmasi</span></span><strong class="settings-switch is-on" aria-label="Yoqilgan">●</strong></button>
+      <button type="button" class="settings-row" data-setting="clusters"><span><i class="fa-solid fa-location-dot" style="color: rgb(255, 0, 0);"></i> <span data-settings-i18n="clusters">Markerlani guruhlash</span></span><strong class="settings-switch is-on" aria-label="Yoqilgan">●</strong></button>
+      <button type="button" class="settings-row" data-setting="autoLoad"><span><i class="fa-solid fa-street-view" style="color: rgb(255, 0, 0);"></i> <span data-settings-i18n="autoLoad">Joylashuvni avtomatik aniqlash</span></span><strong class="settings-switch is-on" aria-label="Yoqilgan">●</strong></button>
+    </section>
+
+    <section class="settings-section">
+      <h3 data-settings-i18n="system">Tizim</h3>
+      <button type="button" class="settings-row" id="settingsCacheInfo"><span>ℹ <span data-settings-i18n="aboutApp">Ilova haqida</span></span><strong>v1.1</strong></button>
+    </section>
+  </div>
+</dialog>
+
+<dialog id="mapTypeDialog" class="map-type-dialog" aria-labelledby="mapTypeTitle">
+  <div class="map-type-shell">
+    <header class="map-type-header">
+      <span class="map-type-header-icon">🗺️</span>
+      <h2 id="mapTypeTitle">Xarita turi</h2>
+      <button type="button" id="mapTypeClose" class="map-type-close" aria-label="Yopish">×</button>
+    </header>
+    <div class="map-type-list">
+      <button type="button" class="map-type-choice" data-map-type="standard">
+        <span class="map-type-icon">🗺️</span>
+        <span class="map-type-copy"><strong>Standart</strong><small>Koʻchalar va binolar</small></span>
+        <span class="map-type-radio" aria-hidden="true">●</span>
+      </button>
+      <button type="button" class="map-type-choice" data-map-type="satellite">
+        <span class="map-type-icon">🛰️</span>
+        <span class="map-type-copy"><strong>Sun'iy yoʻldosh</strong><small>Haqiqiy kosmik rasm</small></span>
+        <span class="map-type-radio" aria-hidden="true">○</span>
+      </button>
+    </div>
+  </div>
+</dialog>
+
+
 <script defer src="joylar.js"></script>
-<script defer src="script.js"></script>
 <script defer src="tarjima.js"></script>
+<script defer src="script.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-auth-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore-compat.js"></script>
@@ -202,6 +277,233 @@ Aloqa uchun havola kanal profilining tavsifida (bio) joylashgan.    </p>
   document.getElementById('aboutClose').addEventListener('click', () => aboutDialog.close());
   aboutBtn.addEventListener('click', () => aboutDialog.showModal());
   aboutDialog.addEventListener('click', e => { if (e.target === aboutDialog) aboutDialog.close(); });
+
+  const settingsBtn = document.getElementById('settingsBtn');
+  const settingsDialog = document.getElementById('settingsDialog');
+  const settingsClose = document.getElementById('settingsClose');
+  const blurInput = document.getElementById('settingsBlur');
+  const blurValue = document.getElementById('settingsBlurValue');
+  if(settingsBtn && settingsDialog){
+    settingsBtn.addEventListener('click', ()=>{
+      settingsBtn.classList.add('is-open');
+      settingsDialog.showModal();
+    });
+  }
+  if(settingsClose) settingsClose.addEventListener('click', ()=>{
+    settingsDialog.close();
+    settingsBtn?.classList.remove('is-open');
+  });
+  if(settingsDialog) settingsDialog.addEventListener('click', e=>{ if(e.target===settingsDialog){ settingsDialog.close(); settingsBtn?.classList.remove('is-open'); } });
+  if(settingsDialog) settingsDialog.addEventListener('close', ()=>settingsBtn?.classList.remove('is-open'));
+
+  const settingsTranslations={
+    uz:{
+      title:'Sozlamalar',appearance:"Ko'rinish (tema)",blurWhite:'Blur oq',blurDark:'Blur qora',white:'Oq',dark:'Qora',
+      blurEffect:'Shisha effekti (blur)',blurDescription:"Kamaytirsangiz oddiyroq, oshirsangiz shishasimon ko'rinish.",
+      blurInfo:"Orqa fonning xiralik darajasini belgilaydi",language:'Til',languageInfo:"Sayt tilini o'zgartiradi",
+      mapSettings:'Xarita sozlamalari',mapType:'🗺️ Xarita turi',standard:'Standart ›',
+      languageMap:'Xaritadagi til tugmasi',clusters:'Markerlani guruhlash',autoLoad:'Joylashuvni avtomatik aniqlash',
+      system:'Tizim',aboutApp:'Ilova haqida'
+    },
+    ru:{
+      title:'Настройки',appearance:'Внешний вид (тема)',blurWhite:'Белый blur',blurDark:'Чёрный blur',white:'Белый',dark:'Чёрный',
+      blurEffect:'Эффект стекла (blur)',blurDescription:'Меньшее значение — проще, большее значение — сильнее эффект стекла.',
+      blurInfo:'Регулирует степень размытия фона',language:'Язык',languageInfo:'Меняет язык сайта',
+      mapSettings:'Настройки карты',mapType:'🗺️ Тип карты',standard:'Стандарт ›',
+      languageMap:'Кнопка языка на карте',clusters:'Группировка маркеров',autoLoad:'Автоматически определять местоположение',
+      system:'Система',aboutApp:'О приложении'
+    },
+    en:{
+      title:'Settings',appearance:'Appearance (theme)',blurWhite:'White blur',blurDark:'Dark blur',white:'Light',dark:'Dark',
+      blurEffect:'Glass effect (blur)',blurDescription:'Lower values are simpler; higher values create a stronger glass effect.',
+      blurInfo:'Adjusts background blur',language:'Language',languageInfo:'Changes the site language',
+      mapSettings:'Map settings',mapType:'🗺️ Map type',standard:'Standard ›',
+      languageMap:'Language button on map',clusters:'Group markers',autoLoad:'Detect location automatically',
+      system:'System',aboutApp:'About app'
+    },
+    tr:{
+      title:'Sozlamalar',appearance:'Körinish (tema)',blurWhite:'Blur oq',blurDark:'Blur qora',white:'Oq',dark:'Qora',
+      blurEffect:'Şişa effekti (blur)',blurDescription:"Kamaytırsangiz oddiyroq, oşırsangiz şişasimon köriniş.",
+      blurInfo:"Orqa fonning xiralik darajasını belgilaydi",language:'Til',languageInfo:'Sayt tilini özgartiradı',
+      mapSettings:'Xarita sozlamaları',mapType:'🗺️ Xarita türi',standard:'Standart ›',
+      languageMap:'Xaritadagi til tugması',clusters:'Markerlarnı guruhlaş',autoLoad:'Joylaşuvni avtomatik aniqlash',
+      system:'Tizim',aboutApp:'İlova xaqıda'
+    }
+  };
+  const applySettingsLanguage=(lang)=>{
+    const dictionary=settingsTranslations[lang]||settingsTranslations.uz;
+    document.querySelectorAll('[data-settings-i18n]').forEach(el=>{
+      const key=el.dataset.settingsI18n;
+      if(dictionary[key]) el.textContent=dictionary[key];
+    });
+    document.querySelectorAll('[data-settings-i18n-title]').forEach(el=>{
+      const key=el.dataset.settingsI18nTitle;
+      if(dictionary[key]) el.title=dictionary[key];
+    });
+  };
+  window.applySettingsLanguage=applySettingsLanguage;
+  applySettingsLanguage(typeof LANG==='undefined'?'uz':LANG);
+
+  if(!localStorage.getItem('yoldosh_theme')){
+    try{ localStorage.setItem('yoldosh_theme','blur'); }catch{}
+  }
+  const savedTheme = localStorage.getItem('yoldosh_theme') || 'blur';
+  document.querySelectorAll('.theme-choice').forEach(choice=>{
+    choice.classList.toggle('is-active', choice.dataset.theme===savedTheme);
+    choice.addEventListener('click', ()=>{
+      document.querySelectorAll('.theme-choice').forEach(item=>item.classList.remove('is-active'));
+      choice.classList.add('is-active');
+      document.body.dataset.theme=choice.dataset.theme;
+      try{ localStorage.setItem('yoldosh_theme',choice.dataset.theme); }catch{}
+      if(choice.dataset.theme==='dark'||choice.dataset.theme==='purple') document.body.classList.add('site-dark');
+      else document.body.classList.remove('site-dark');
+    });
+  });
+  document.body.dataset.theme=savedTheme;
+  if(savedTheme==='dark'||savedTheme==='purple') document.body.classList.add('site-dark');
+
+  const savedBlur = parseInt(localStorage.getItem('yoldosh_blur') || '60',10);
+  if(blurInput){
+    blurInput.value=Number.isFinite(savedBlur)?savedBlur:60;
+    if(blurValue) blurValue.value=blurInput.value+'%';
+    const applyBlur=()=>{
+      if(blurValue) blurValue.value=blurInput.value+'%';
+      document.documentElement.style.setProperty('--site-blur', blurInput.value+'px');
+      const blurValueNum=Number(blurInput.value);
+      const blurPx=Math.round(blurValueNum*.24);
+      const outerBlurPx=Math.round(blurValueNum*.48);
+      const glassAlpha=.3+(blurValueNum/100)*.66;
+      const stickyAlpha=Math.max(.58, .98-(blurValueNum/100)*.24);
+      document.documentElement.style.setProperty('--sticky-glass-alpha',stickyAlpha);
+      document.querySelectorAll('.sidebar,.about-dialog,.settings-dialog,.profile-dialog,.lang-menu').forEach(el=>{
+        el.style.backdropFilter=`blur(${blurPx}px) saturate(150%)`;
+        el.style.setProperty('--glass-blur',`${blurPx}px`);
+      });
+      document.querySelectorAll('.settings-info,.profile-btn,.lang-btn').forEach(el=>{
+        el.style.setProperty('--outer-blur',`${outerBlurPx}px`);
+        el.style.webkitBackdropFilter=`blur(${outerBlurPx}px) saturate(150%)`;
+        el.style.backdropFilter=`blur(${outerBlurPx}px) saturate(150%)`;
+        el.style.boxShadow=`0 6px ${12+outerBlurPx}px rgba(72,173,13,${glassAlpha*.16})`;
+      });
+      document.querySelectorAll('.settings-dialog,.profile-dialog,.lang-menu').forEach(el=>{
+        el.style.borderColor=`rgba(255,255,255,${.28+(blurValueNum/100)*.52})`;
+        el.style.boxShadow=`0 18px ${36+outerBlurPx}px rgba(0,0,0,${glassAlpha*.32})`;
+      });
+      try{ localStorage.setItem('yoldosh_blur',blurInput.value); }catch{}
+    };
+    applyBlur();
+    blurInput.addEventListener('input',applyBlur);
+  }
+
+  const currentLang=typeof LANG==='undefined'?'uz':LANG;
+  document.querySelectorAll('[data-settings-lang]').forEach(button=>{
+    button.classList.toggle('is-active', button.dataset.settingsLang===currentLang);
+    button.addEventListener('click', ()=>{
+      const nextLang=button.dataset.settingsLang;
+      document.querySelectorAll('[data-settings-lang]').forEach(item=>{
+        item.classList.toggle('is-active',item.dataset.settingsLang===nextLang);
+      });
+      document.querySelectorAll('#langMenu li').forEach(item=>{
+        item.classList.toggle('on',item.dataset.lang===nextLang);
+      });
+      applySettingsLanguage(nextLang);
+      try{ localStorage.setItem('yoldosh_lang',button.dataset.settingsLang); }catch{}
+      if(typeof LANG !== 'undefined') LANG=nextLang;
+      if(typeof applyLang==='function') applyLang();
+    });
+  });
+
+  document.querySelectorAll('[data-setting]').forEach(button=>{
+    const key='settings_'+button.dataset.setting;
+    const switchEl=button.querySelector('.settings-switch');
+    if(switchEl){
+      const saved=localStorage.getItem(key)!=='off';
+      switchEl.classList.toggle('is-on',saved);
+      switchEl.textContent=saved?'●':'○';
+      button.addEventListener('click',()=>{
+        const on=switchEl.classList.toggle('is-on');
+        switchEl.textContent=on?'●':'○';
+        try{ localStorage.setItem(key,on?'on':'off'); }catch{}
+        if(button.dataset.setting==='clusters' && typeof window.setMarkerClustering==='function'){
+          window.setMarkerClustering(on);
+        }
+        if(button.dataset.setting==='autoLoad'){
+          if(on && typeof requestGpsLocation==='function') requestGpsLocation();
+          else if(!on && typeof stopGpsLocation==='function') stopGpsLocation();
+        }
+        if(button.dataset.setting==='languageMap'){
+          const langControl=document.querySelector('.lang');
+          if(langControl) langControl.hidden=!on;
+        }
+      });
+    }else if(button.dataset.setting==='mapType'){
+      const mapTypeDialog=document.getElementById('mapTypeDialog');
+      const mapTypeClose=document.getElementById('mapTypeClose');
+      button.addEventListener('click',()=>mapTypeDialog?.showModal());
+      if(mapTypeClose) mapTypeClose.addEventListener('click',()=>mapTypeDialog.close());
+      if(mapTypeDialog) mapTypeDialog.addEventListener('click',e=>{if(e.target===mapTypeDialog) mapTypeDialog.close();});
+      const savedMapType=localStorage.getItem('yoldosh_map_type')||'standard';
+      const choices=[...document.querySelectorAll('.map-type-choice')];
+      choices.forEach(choice=>{
+        const selected=choice.dataset.mapType===savedMapType;
+        choice.classList.toggle('is-selected',selected);
+        choice.querySelector('.map-type-radio').textContent=selected?'●':'○';
+        choice.addEventListener('click',()=>{
+          choices.forEach(item=>{
+            item.classList.remove('is-selected');
+            item.querySelector('.map-type-radio').textContent='○';
+          });
+          choice.classList.add('is-selected');
+          choice.querySelector('.map-type-radio').textContent='●';
+          const label=choice.querySelector('strong')?.textContent||'Standart';
+          button.querySelector('strong').textContent=label+' ›';
+          if(typeof window.applyMapType==='function') window.applyMapType(choice.dataset.mapType);
+          mapTypeDialog.close();
+        });
+      });
+    }
+  });
+  const settingsInfoButton=document.getElementById('settingsCacheInfo');
+  if(settingsInfoButton){
+    settingsInfoButton.addEventListener('click',()=>{
+      const settingsDialog=document.getElementById('settingsDialog');
+      const aboutDialog=document.getElementById('aboutDialog');
+      if(settingsDialog?.open) settingsDialog.close();
+      if(aboutDialog && !aboutDialog.open) aboutDialog.showModal();
+    });
+  }
+
+  if(localStorage.getItem('settings_autoLoad')!=='off'){
+    setTimeout(()=>{
+      if(typeof requestGpsLocation==='function') requestGpsLocation();
+    },1200);
+  }
+  const languageMapVisible=localStorage.getItem('settings_languageMap')!=='off';
+  const langControl=document.querySelector('.lang');
+  if(langControl) langControl.hidden=!languageMapVisible;
+  const versionRoad = document.querySelector('.version-road');
+  const versionHeading = document.querySelector('.about-dialog h3 small');
+  if(versionRoad){
+    versionRoad.addEventListener('click', event=>{
+      const point = event.target.closest('.version-point');
+      if(!point) return;
+      if(point.disabled) return;
+      const version = point.dataset.version;
+      versionRoad.querySelectorAll('.version-point').forEach(item=>{
+        item.classList.remove('is-past','is-current','is-future');
+        item.removeAttribute('aria-current');
+      });
+      versionRoad.querySelectorAll('.version-point').forEach(item=>{
+        const itemVersion = Number(item.dataset.version);
+        if(itemVersion < Number(version)) item.classList.add('is-past');
+        else if(itemVersion === Number(version)){
+          item.classList.add('is-current');
+          item.setAttribute('aria-current','step');
+        }else item.classList.add('is-future');
+      });
+      if(versionHeading) versionHeading.textContent = `${version}-versiyada`;
+    });
+  }
 })();
 
 // Telefon versiyasi: sarlavha ustida vertikal tortib sahifani yangilash

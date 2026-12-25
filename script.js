@@ -58,7 +58,23 @@ function readHash(){
 }
 const [lat0,lng0,z0] = readHash();
 const map = L.map('map',{zoomControl:false}).setView([lat0,lng0],z0);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+let baseTile = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+window.applyMapType = function(type){
+  if(!map || typeof L==='undefined') return;
+  if(baseTile) map.removeLayer(baseTile);
+  const types={
+    standard:{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',options:{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}},
+    satellite:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',options:{maxZoom:19,attribution:'Tiles © Esri'}}
+  };
+  const config=types[type]||types.standard;
+  baseTile=L.tileLayer(config.url,config.options).addTo(map);
+  try{localStorage.setItem('yoldosh_map_type',type);}catch{}
+};
+const savedMapType=localStorage.getItem('yoldosh_map_type')||'standard';
+if(savedMapType==='satellite') window.applyMapType('satellite');
+else if(savedMapType==='night'||savedMapType==='minimal'){
+  try{localStorage.setItem('yoldosh_map_type','standard');}catch{}
+}
 const clusterOpts = {
   maxClusterRadius:45, disableClusteringAtZoom:16, showCoverageOnHover:false, spiderfyOnMaxZoom:true,
   iconCreateFunction:c=>L.divIcon({className:'',html:`<div class="cl">${c.getChildCount()}</div>`,iconSize:[36,36]})
@@ -71,6 +87,25 @@ for(const k of Object.keys(CATS)) layers[k] = L.markerClusterGroup ? L.markerClu
   iconCreateFunction:c=>L.divIcon({className:'',iconSize:[38,38],
     html:`<div class="cl" style="background:${PINCOL[k]||'#3b8fe0'};border:3px solid #fff;color:#fff;width:38px;height:38px;box-shadow:0 1px 4px rgba(0,0,0,.4)">${c.getChildCount()}</div>`})
 })) : L.layerGroup();
+
+window.setMarkerClustering = function(enabled){
+  for(const k of Object.keys(CATS)){
+    if(map.hasLayer(layers[k])) map.removeLayer(layers[k]);
+    layers[k] = enabled && L.markerClusterGroup
+      ? L.markerClusterGroup(Object.assign({},clusterOpts,{
+          maxClusterRadius:35,
+          disableClusteringAtZoom:18,
+          iconCreateFunction:c=>L.divIcon({className:'',iconSize:[38,38],
+            html:`<div class="cl" style="background:${PINCOL[k]||'#3b8fe0'};border:3px solid #fff;color:#fff;width:38px;height:38px;box-shadow:0 1px 4px rgba(0,0,0,.4)">${c.getChildCount()}</div>`})
+        }))
+      : L.layerGroup();
+  }
+  syncLayers();
+  for(const k of Object.keys(store)){
+    if(store[k]) buildCat(k);
+  }
+  try{ localStorage.setItem('settings_clusters', enabled?'on':'off'); }catch{}
+};
 function syncLayers(){
   for(const k in layers){
     const on = active.has(k), has = map.hasLayer(layers[k]);
@@ -213,6 +248,43 @@ function popupHtml(key,x){
   return h;
 }
 const buildGeneration = {};
+const searchMarkers = new Map();
+const normalizeSearchText = s => String(s||'')
+  .toLocaleLowerCase('uz')
+  .normalize('NFKC')
+  .replace(/[ʻʼ'‘`]/g, '')
+  .replace(/[^a-z0-9а-яўқғҳёӢүöğşç\- ]/gi,' ')
+  .replace(/\s+/g,' ')
+  .trim();
+function searchLocalMarkers(query){
+  const needle=normalizeSearchText(query);
+  if(!needle) return [];
+  const matches=[];
+  for(const [key,data] of Object.entries(store)){
+    if(!active.has(key)) continue;
+    for(const x of data||[]){
+      const t=x.t||{};
+      const haystack=normalizeSearchText([
+        t.name,
+        t['name:uz'],
+        t['addr:street'],
+        t['addr:housenumber'],
+        CATS[key]?.[1]
+      ].filter(Boolean).join(' '));
+      if(haystack.includes(needle) || needle.split(' ').every(part=>haystack.includes(part))){
+        matches.push({key,lat:x.la,lng:x.lo,name:t['name:uz']||t.name||CATS[key][1]});
+      }
+    }
+  }
+  for(const p of [...MENING_JOYLARIM,...mineData]){
+    if(!active.has(p.key)) continue;
+    const haystack=normalizeSearchText([p.name,CATS[p.key]?.[1]].filter(Boolean).join(' '));
+    if(haystack.includes(needle) || needle.split(' ').every(part=>haystack.includes(part))){
+      matches.push({key:p.key,lat:p.lat,lng:p.lng,name:p.name||CATS[p.key][1],mine:true});
+    }
+  }
+  return matches;
+}
 function buildCat(key){
   const g = layers[key], data = store[key] || [];
   const generation = (buildGeneration[key] || 0) + 1;
@@ -225,9 +297,13 @@ function buildCat(key){
     const end = Math.min(index + 150, data.length), markers = [];
     for(; index < end; index++){
       const x = data[index];
-      markers.push(L.marker([x.la,x.lo],{icon})
+      const marker=L.marker([x.la,x.lo],{icon})
         .bindPopup(popupHtml(key,x))
-        .bindTooltip(esc(x.t['name:uz']||x.t.name||CATS[key][1]),{direction:'top',offset:[0,-46],className:'lbl'}));
+        .bindTooltip(esc(x.t['name:uz']||x.t.name||CATS[key][1]),{permanent:true,direction:'top',offset:[0,-46],className:'lbl'});
+      marker._yoldoshKey=key;
+      marker._yoldoshName=x.t['name:uz']||x.t.name||CATS[key][1];
+      searchMarkers.set(`${key}:${x.la}:${x.lo}:${marker._yoldoshName}`,marker);
+      markers.push(marker);
     }
     if(g.addLayers) g.addLayers(markers);
     else markers.forEach(m=>g.addLayer(m));
@@ -288,14 +364,18 @@ function updateStatus(){
   $('status').textContent = n ? (part ? T('partial',n) : T('done',n)) : (miss ? T('noStatic') : T('none'));
 }
 const partial = new Set();   // faqat koʻrinib turgan hudud yuklangan kategoriyalar
-// joylar.js (yuklash.html yaratadi) bor boʻlsa, belgilar oʻshandan olinadi: internet/VPN kerak emas
-const staticReady = new Promise(res=>{
-  const el = document.createElement('script'); el.src = 'joylar.js';
-  el.onload = el.onerror = ()=>res(); document.head.appendChild(el);
-});
+// joylar.js index.html ichida defer tartibida yuklanadi.
+// Xaritaga tegishli maʼlumotlar tayyor bo‘lishini kutib olib, soʻrovni birdaniga boshlaymiz.
+const staticReady = Promise.resolve();
 let running = false;
+let ensureRequested = false;
 async function ensure(){
-  if(running) return; running = true;
+  if(running){
+    ensureRequested = true;
+    return;
+  }
+  running = true;
+  ensureRequested = false;
   try{
     await staticReady;
     let todo;
@@ -357,7 +437,13 @@ async function ensure(){
           : 'Nuqtalar serveriga ulanib boʻlmadi (internet yoki VPN tekshiring).') + (why?` [${why}]`:'') + ' Tugmani oʻchirib-yoqib koʻring.';
       }
     }
-  } finally { running = false; }
+  } finally {
+    running = false;
+    if(ensureRequested){
+      ensureRequested = false;
+      ensure();
+    }
+  }
 }
 
 map.on('moveend',()=>{syncHash(); clearTimeout(timer); timer=setTimeout(loadBuildings,500);});
@@ -365,6 +451,23 @@ map.on('moveend',()=>{syncHash(); clearTimeout(timer); timer=setTimeout(loadBuil
 $('sf').onsubmit = async e=>{
   e.preventDefault(); const q=$('q').value.trim(); if(!q) return;
   $('status').textContent='Qidirilmoqda…';
+  const localMatches=searchLocalMarkers(q);
+  if(localMatches.length){
+    const hit=localMatches[0];
+    map.setView([hit.lat,hit.lng],17,{animate:true});
+    const marker=[...searchMarkers.values()].find(item=>{
+      const distance=Math.abs(item.getLatLng().lat-hit.lat)+Math.abs(item.getLatLng().lng-hit.lng);
+      return item._yoldoshName===hit.name && distance<0.000001;
+    });
+    if(marker){
+      setTimeout(()=>marker.openPopup(),350);
+    }else if(hit.mine){
+      const mineMarker=[...mine.getLayers()].find(item=>item._yoldoshName===hit.name);
+      if(mineMarker) setTimeout(()=>mineMarker.openPopup(),350);
+    }
+    $('status').textContent=`${hit.name} topildi${localMatches.length>1?` — ${localMatches.length} ta mos joy`:''}.`;
+    return;
+  }
   try{
     const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=uz,ru,en&q='+encodeURIComponent(q));
     const d = await r.json();
@@ -613,8 +716,13 @@ function renderMine(){
     if(!active.has(p.key)) continue;
     const c = CATS[p.key];
     const icon = pinIcon(p.key,true);
-    L.marker([p.lat,p.lng],{icon,zIndexOffset:500}).bindPopup(
-      `<b>${c[0]} ${esc(p.name||c[1])}</b><br>${c[1]} · mening joyim<br><span class="addr" data-lat="${p.lat}" data-lng="${p.lng}">📍 Manzil aniqlanmoqda…</span>${p.id?`<br><a href="#" onclick="delPlace(${p.id});return false">Oʻchirish</a>`:''}`).bindTooltip(esc(p.name||c[1]),{permanent:true,direction:'top',offset:[0,-46],className:'lbl'}).addTo(mine);
+    const marker=L.marker([p.lat,p.lng],{icon,zIndexOffset:500}).bindPopup(
+      `<b>${c[0]} ${esc(p.name||c[1])}</b><br>${c[1]} · mening joyim<br><span class="addr" data-lat="${p.lat}" data-lng="${p.lng}">📍 Manzil aniqlanmoqda…</span>${p.id?`<br><a href="#" onclick="delPlace(${p.id});return false">Oʻchirish</a>`:''}`).bindTooltip(esc(p.name||c[1]),{permanent:true,direction:'top',offset:[0,-46],className:'lbl'});
+    marker._yoldoshKey=p.key;
+    marker._yoldoshName=p.name||c[1];
+    marker._yoldoshMine=true;
+    searchMarkers.set(`mine:${p.key}:${p.lat}:${p.lng}:${marker._yoldoshName}`,marker);
+    marker.addTo(mine);
   }
 }
 window.delPlace = id=>{ mineData = mineData.filter(p=>p.id!==id); saveMine(); renderMine(); map.closePopup(); };
@@ -673,7 +781,7 @@ async function loadBuildings(){
     }
   }catch{ bKey=''; }
 }
-const toggleLbl = ()=>map.getContainer().classList.toggle('show-lbl', map.getZoom()>=16);
+const toggleLbl = ()=>map.getContainer().classList.toggle('show-lbl', map.getZoom()>=15);
 map.on('zoomend',toggleLbl); toggleLbl();
 
 // Nuqta oynasi ochilganda manzilni aniqlash (Nominatim, kesh bilan)
@@ -698,9 +806,16 @@ map.on('popupclose',e=>e.popup._source?._icon?.querySelector('.mpin')?.classList
 
 renderChips(); syncLayers(); renderMine();
 syncHash();
-if(active.size) ensure();
-else $('status').textContent=T('pickOne');
-loadBuildings();
+if(typeof applyLang === 'function') applyLang();
+if(localStorage.getItem('settings_clusters')==='off') window.setMarkerClustering(false);
+const startMapDataLoad = ()=>{
+  map.invalidateSize({pan:false});
+  if(active.size) ensure();
+  else $('status').textContent=T('pickOne');
+  loadBuildings();
+};
+if(map._loaded) startMapDataLoad();
+else map.whenReady(startMapDataLoad);
 
 window.addEventListener('resize',()=>{
   clearTimeout(timer);

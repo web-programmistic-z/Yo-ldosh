@@ -1,5 +1,61 @@
 /* Mobil ekranlar: xarita, panel, Leaflet, GPS va xabarnoma */
 @media (max-width: 760px) {
+  .sidebar .head {
+    position: relative;
+    align-items: center;
+    min-height: 44px;
+  }
+  .settings-btn {
+    display: flex;
+    position: absolute;
+    right: 52px;
+  }
+  .sidebar .head h1 {
+    max-width: calc(100% - 156px);
+  }
+  .sidebar .head .profile-btn-mobile {
+    position: absolute;
+    right: 96px;
+    transform: none;
+  }
+  .sidebar .head .panel-btn {
+    position: absolute;
+    right: 0;
+  }
+  .panel-closed .sidebar .head .panel-btn .mobile-panel-gear,
+  .sidebar .head .panel-btn .mobile-panel-gear {
+    transform: none;
+  }
+  .sidebar .head .panel-btn i.fa-angles-up {
+    display: inline-block;
+  }
+  .sidebar .head .panel-btn .mobile-panel-gear {
+    display: inline-block;
+  }
+  .sidebar .head .profile-btn-mobile,
+  .sidebar .head .panel-btn {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  .sidebar .head .panel-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .sidebar .head .panel-btn i {
+    font-size: 13px;
+  }
+  .version-road {
+    min-height: 52px;
+  }
+  .version-point {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    font-size: 9px;
+  }
   .leaflet-control-attribution { display: none !important; }
 
   html {
@@ -33,6 +89,8 @@
     padding: 12px;
     overflow-x: hidden;
     overflow-y: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     border-radius: 16px;
@@ -41,6 +99,11 @@
     backdrop-filter: blur(12px) saturate(135%);
     border-color: rgba(255, 255, 255, 0.9);
     box-shadow: 0 10px 30px rgba(20, 40, 26, 0.18);
+  }
+  .sidebar::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
   }
 
   footer { display: none; }
@@ -74,7 +137,6 @@
     border-color: var(--acd);
     color: #fff;
   }
-  .sidebar .panel-btn,
   .maptools .about-btn,
   .maptools .lang-btn {
     background: rgba(255, 255, 255, 0.64);
